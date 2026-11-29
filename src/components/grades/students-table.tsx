@@ -153,6 +153,9 @@ export function StudentsTable({
   onEditGrade,
   onEditPoints,
   onEditTotalPoints,
+  bonusMode,
+  bonusValues,
+  onEditBonus,
   subAreaNames = {},
   showNextGrade = false,
   borderlineFilter = "off",
@@ -175,6 +178,10 @@ export function StudentsTable({
   onEditPoints?: (key: string, subAreaId: string, value: number | null) => void;
   /** Gesamtpunkte manuell (z. B. Klausur) */
   onEditTotalPoints?: (key: string, value: number | null) => void;
+  /** Bonus-Spalte: Modus, aktuelle Werte je Matrikel, Änderung */
+  bonusMode?: "grade" | "points" | null;
+  bonusValues?: Record<string, boolean | number | null>;
+  onEditBonus?: (key: string, value: boolean | number | null) => void;
   subAreaNames?: Record<string, string>;
   showNextGrade?: boolean;
   borderlineFilter?: BorderlineFilter;
@@ -624,13 +631,72 @@ export function StudentsTable({
           disabled={!onEditGrade}
           onClick={() => onEditGrade?.(row.original.key)}
         >
+          {row.original.bonusApplied && row.original.gradeWithoutBonus != null && (
+            <span className="mr-1 font-normal text-muted-foreground line-through" title="Note ohne Bonus">
+              {formatGrade(row.original.gradeWithoutBonus)}
+            </span>
+          )}
           {formatGrade(row.original.finalGrade)}
+          {row.original.bonusApplied && (
+            <span
+              className="ml-1 rounded bg-emerald-100 px-1 text-[0.625rem] font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+              title="Bonus angewendet"
+            >
+              Bonus
+            </span>
+          )}
           {row.original.gradeOverride != null && (
             <span className="ml-1 text-xs text-amber-700">*</span>
           )}
         </button>
       ),
     });
+
+    if (bonusMode && onEditBonus) {
+      cols.push({
+        id: "bonus",
+        accessorFn: (r) =>
+          r.bonusApplied ? 2 : r.bonusNotAppliedReason ? 1 : 0,
+        header: bonusMode === "grade" ? "Bonus" : "Bonuspunkte",
+        cell: ({ row }) => {
+          const r = row.original;
+          const value = bonusValues?.[r.key] ?? null;
+          const hint = r.bonusNotAppliedReason;
+          if (bonusMode === "grade") {
+            return (
+              <span className="inline-flex items-center gap-1.5" title={hint ?? undefined}>
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  aria-label={`Notenbonus für ${r.student.lastName}`}
+                  checked={value === true}
+                  onChange={(e) => onEditBonus(r.key, e.target.checked ? true : null)}
+                />
+                {hint && <span className="text-[0.625rem] text-muted-foreground">{hint}</span>}
+              </span>
+            );
+          }
+          return (
+            <span className="inline-flex items-center gap-1.5" title={hint ?? undefined}>
+              <Input
+                type="text"
+                inputMode="decimal"
+                className="h-7 w-16 text-center tabular-nums"
+                defaultValue={typeof value === "number" ? formatEditableNumber(value) : ""}
+                key={`bonus-${r.key}-${String(value)}`}
+                placeholder="–"
+                aria-label={`Bonuspunkte für ${r.student.lastName}`}
+                onBlur={(e) => {
+                  const raw = e.target.value.trim();
+                  onEditBonus(r.key, raw === "" ? null : parseLocaleNumber(raw));
+                }}
+              />
+              {hint && <span className="text-[0.625rem] text-muted-foreground">{hint}</span>}
+            </span>
+          );
+        },
+      });
+    }
 
     if (showNextGrade) {
       const unitFromRows = rows.find((r) => r.nextGradeUnit)?.nextGradeUnit;
@@ -752,6 +818,9 @@ export function StudentsTable({
     onEditGrade,
     onEditPoints,
     onEditTotalPoints,
+    bonusMode,
+    bonusValues,
+    onEditBonus,
     subAreaNames,
     showNextGrade,
     portfolioComponents,

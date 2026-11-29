@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-kit";
 import { PointsTabs } from "@/components/points/points-tabs";
+import { usesTaskEntry } from "@/lib/grades/task-structure";
+import { exportTaskPointsTemplate } from "@/lib/excel/task-points";
 import { useParams } from "next/navigation";
 import { useExamContext } from "@/components/exam/exam-context";
 import { StudentsTable } from "@/components/grades/students-table";
@@ -31,6 +33,8 @@ export default function PointsPage() {
   const [detailKey, setDetailKey] = useState<string | null>(null);
 
   const isKlausur = project?.examType === "written";
+  /** Klausur mit Erfassung „nur Gesamtpunkte“: Tabelle editierbar; sonst Summen nur lesend */
+  const totalEditable = isKlausur && project != null && !usesTaskEntry(project);
 
   const subAreaNames = useMemo(() => {
     const m: Record<string, string> = {};
@@ -151,9 +155,9 @@ export default function PointsPage() {
       <PageHeader
         title="Punkte"
         description={
-          isKlausur
+          totalEditable
             ? "Gesamt- und Teilgebietspunkte direkt bearbeiten (Tab oder Verlassen speichert)."
-            : "Gesamtpunkte werden aus den Aufgabenpunkten berechnet."
+            : "Gesamtpunkte werden aus den Aufgabenpunkten berechnet (nur lesend) – Eingabe unter „je Aufgabe“."
         }
         action={
           <>
@@ -162,7 +166,11 @@ export default function PointsPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void exportPointsTemplate(project)}
+                onClick={() =>
+                  void (usesTaskEntry(project)
+                    ? exportTaskPointsTemplate(project)
+                    : exportPointsTemplate(project))
+                }
               >
                 <Download className="size-4" />
                 Punktevorlage
@@ -197,7 +205,7 @@ export default function PointsPage() {
         )}
         <span className="text-sm text-muted-foreground">
           {rows.filter((r) => r.hasPoints).length} mit Punkten
-          {isKlausur
+          {totalEditable
             ? " · Punkte-Spalte anklicken/ändern (Tab/Blur speichert)"
             : " · Note anklicken öffnet Details"}
         </span>
@@ -207,10 +215,10 @@ export default function PointsPage() {
         <CardHeader className="pb-2">
           <CardTitle className="text-base flex items-center gap-2">
             <ListChecks className="size-4" />
-            {isKlausur ? "Punkteübersicht (editierbar)" : "Übersicht (nur Lesen)"}
+            {totalEditable ? "Punkteübersicht (editierbar)" : "Übersicht (Summen, nur lesend)"}
           </CardTitle>
           <CardDescription>
-            {isKlausur
+            {totalEditable
               ? "Gesamtpunkte und Teilgebiete direkt in der Tabelle ändern. Optional: Vorlage exportieren, ausfüllen und unter Importe einlesen."
               : "Auf die Note klicken → Detailpunkte je Aufgabe. Alternativ THE-Excel bearbeiten und re-importieren."}
           </CardDescription>
@@ -218,15 +226,15 @@ export default function PointsPage() {
         <CardContent>
           <StudentsTable
             rows={rows}
-            editable={isKlausur}
+            editable={totalEditable}
             onEditGrade={
-              isKlausur ? undefined : (key) => setDetailKey(key)
+              totalEditable ? undefined : (key) => setDetailKey(key)
             }
-            onEditTotalPoints={isKlausur ? editTotalPoints : undefined}
-            onEditPoints={isKlausur ? editSubAreaPoints : undefined}
+            onEditTotalPoints={totalEditable ? editTotalPoints : undefined}
+            onEditPoints={totalEditable ? editSubAreaPoints : undefined}
             subAreaNames={subAreaNames}
           />
-          {!isKlausur && (
+          {!totalEditable && (
             <>
               <p className="mt-2 text-xs text-muted-foreground">
                 Hinweis: Spalte „Note“ öffnet hier die Detailpunkte (Gesamt:{" "}

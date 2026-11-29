@@ -71,6 +71,10 @@ import {
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { PageHeader, PageTabs, useTabParam } from "@/components/layout/page-kit";
+import { TaskStructureEditor } from "@/components/exam/task-structure-editor";
+import { BonusSettings } from "@/components/exam/bonus-settings";
+import { supportsTaskStructure, usesTaskEntry } from "@/lib/grades/task-structure";
+import { supportsGradeBonus } from "@/lib/grades/bonus";
 import { ParticipantSourceToggle } from "@/components/exam/participant-source-toggle";
 import {
   getParticipantSources,
@@ -128,6 +132,7 @@ export default function SettingsPage() {
   const isStaCrit = isStaCriteriaExam(project.examType);
   const isPortfolio = isPortfolioExam(project.examType);
   const showGroups = supportsStudentGroups(project.examType);
+  const taskEntry = usesTaskEntry(project);
   const groups = sortedStudentGroups(project);
 
   const updateMeta = <K extends keyof typeof project>(
@@ -1267,13 +1272,19 @@ export default function SettingsPage() {
         </Card>
       )}
 
+      {tab === "bewertung" && supportsTaskStructure(project) && (
+        <TaskStructureEditor project={project} setProject={setProject} />
+      )}
+
       {tab === "bewertung" && !isHisManual && (
       <Card className="surface-panel">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base">Teilgebiete</CardTitle>
             <CardDescription>
-              Summe der Maxima = Gesamtpunktzahl
+              {taskEntry
+                ? "Optionale Gruppierung der Aufgaben; Maximalpunkte ergeben sich aus den zugeordneten Aufgaben."
+                : "Summe der Maxima = Gesamtpunktzahl"}
             </CardDescription>
           </div>
           <Button
@@ -1327,6 +1338,8 @@ export default function SettingsPage() {
                 <Input
                   type="number"
                   value={sa.maxPoints}
+                  disabled={taskEntry}
+                  title={taskEntry ? "Aus den Aufgaben berechnet" : undefined}
                   onChange={(e) =>
                     updateSubArea(sa.id, {
                       maxPoints: Number(e.target.value) || 0,
@@ -1351,6 +1364,10 @@ export default function SettingsPage() {
           ))}
         </CardContent>
       </Card>
+      )}
+
+      {tab === "bewertung" && supportsGradeBonus(project) && (
+        <BonusSettings project={project} setProject={setProject} />
       )}
 
       {/* THE/Klausur/Portfolio: Szenarien unterhalb; bei STA bereits neben Metadaten */}

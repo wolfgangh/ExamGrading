@@ -2,7 +2,7 @@
 
 Vollständige Anleitung für Prüfer – Einstieg und Nachschlagewerk.
 
-**App-Version:** 0.4.78  
+**App-Version:** 0.4.79  
 **Zielgruppe:** Personen, die Prüfungen bewerten und Noten an HISinOne bzw. die Studienabteilung melden  
 **Datenschutz:** Alle Prüfungsdaten bleiben **im Browser** (IndexedDB). Es gibt **keine** Übertragung von Notenlisten an einen App-Server.
 
@@ -210,6 +210,18 @@ Seite: **Einstellungen**.
 
 ### 6.2 Struktur je Typ
 
+**Klausur / Sonstige – Aufgaben und Punkteerfassung** (Einstellungen › Bewertung): Auswahl, wie Punkte verbucht werden:
+
+| Erfassung | Bedeutung |
+|-----------|-----------|
+| Nur Gesamtpunkte | eine Zahl je Person (plus ggf. Teilgebiete) |
+| **Je Aufgabe** (Standard) | Punkte je Aufgabe A1, A2, … |
+| Je Teilaufgabe | Punkte je Teilaufgabe 1a, 1b, … unter A1, A2, … |
+
+Ein Generator erzeugt die Struktur aus „Anzahl Aufgaben“, „Punkte je Aufgabe“ (und „Teilaufgaben je Aufgabe“); danach lassen sich Bezeichnungen, Maximalpunkte und Teilgebiet je Zeile anpassen. **Übernehmen** speichert. Das Maximum der Klausur ist die Summe der Aufgaben, der Notenschlüssel skaliert mit; Teilgebiets-Maxima ergeben sich aus den zugeordneten Aufgaben. Wird eine Aufgabe mit vorhandenen Punkten entfernt, fragt ExamGrade nach. Gesamt-, Aufgaben- und Teilgebietssummen werden berechnet und sind nicht editierbar.
+
+**Bonus** (Einstellungen › Bewertung, Standard: aus): siehe [§11.4](#114-bonus).
+
 | Typ | Typische Einstellungen |
 |-----|------------------------|
 | Klausur / THE | Teilgebiete, Maxima, Notenschema indirekt über Szenarien |
@@ -250,7 +262,9 @@ Die **Teilnehmerliste**einer Prüfung besteht aus den **HISinOne-Dateien** (§7.
 
 ### 7.3 Punkte
 
-- Moodle-Punkte / Bewertungsexcel oder Klausur-Vorlage  
+- Moodle-Punkte / Bewertungsexcel oder Klausur-Vorlage
+- Klausur mit Aufgaben: Die **Punktevorlage** enthält je Aufgabe bzw. Teilaufgabe eine Spalte („A1 (max. 10)“), aber **keine Gesamtpunkte**; eine Gesamtspalte in der Datei wird beim Import ignoriert. Werte über dem Aufgabenmaximum werden begrenzt (mit Hinweis). Bei aktivem Bonus kommt eine Spalte „Bonus“ hinzu.
+- **Bonusliste (optional):** eigener Import-Schritt, sobald ein Bonus aktiv ist – Matrikelnummer und Bonus (ja / Punkte) einfügen oder als Excel/CSV hochladen.  
 - Offene manuelle Aufgaben später unter Punkte › je Aufgabe schließen  
 
 ### 7.4 Manuelle Teilnehmerliste (alle Prüfungsformen)
@@ -444,17 +458,31 @@ Zeilenfarben u. a. Grenzfall (amber), Durchfaller (rose), No-Show.
 - Override entfernen  
 - Bei StA/Portfolio: **Nicht angetreten** im Dialog  
 
-### 11.4 Aktives Notenszenario
+### 11.4 Bonus
+
+Je Prüfung einstellbar (Einstellungen › Bewertung):
+
+| Modus | Wirkung |
+|-------|---------|
+| Kein Bonus | Standard |
+| **Notenbonus** | bestandene Note um **eine Notenstufe** besser (2,3 → 2,0; 4,0 → 3,7; 1,0 bleibt 1,0) |
+| Bonuspunkte | Punkte werden vor der Notenfindung addiert, höchstens bis zum Maximum; optional Obergrenze je Person |
+
+Regeln: Bonus nur auf **bestandene** Prüfungen (ohne Bonus ≤ 4,0); 5,0 bleibt 5,0. Der Bonus wird nach allen anderen Regeln angewendet (Notenschlüssel, RaPO-Abschneiden, Ausgleich). Manuell **überschriebene** Noten erhalten keinen Bonus (Hinweis in der Zeile).
+
+Erfassung: Spalte **Bonus** in der Notenübersicht (Häkchen bzw. Punkte), **Bonusliste** unter Import oder Spalte „Bonus“ in der Punktevorlage. Anzeige in der Notenübersicht: „~~2,3~~ 2,0 Bonus“. HISinOne-Export, Excel-Notenliste und Notenliste-PDF verwenden die Note mit Bonus (Notenliste/Excel mit Spalte „Bonus“); der Notenspiegel nennt „inkl. Bonus bei n Personen“; der Szenarienvergleich rechnet den Bonus in jedem Szenario.
+
+### 11.5 Aktives Notenszenario
 
 Umschalter / Link zu den Szenarien: das **aktive** Szenario steuert die Noten bei punkte-/prozentbasierten Portfolio- und Klausur-Schlüsseln.
 
-### 11.5 Durchfaller-Analyse
+### 11.6 Durchfaller-Analyse
 
 - Nav-Link **Durchfaller** bzw. Kennzahl-Kachel  
 - Abschnitt mit Anzahl, Ø Punkte, Nähe zur Bestehensgrenze, Liste  
 - Details ein-/ausklappbar; Anker `#durchfaller` öffnet den Bereich  
 
-### 11.6 Punkte-Anzeige bei Portfolio mit Punkte-Kriterien
+### 11.7 Punkte-Anzeige bei Portfolio mit Punkte-Kriterien
 
 Bei **reinen Punkte-Kriterien** (z. B. 11 × max. 6 → Max. 66):
 

@@ -20,6 +20,26 @@ _Avoid_: Extras, manuelle Personen
 
 ### Bewertung
 
+**Aufgabe**:
+Bewertete Einheit einer Klausur (A1, A2, …) mit Maximalpunkten; ihre Punkte ergeben sich direkt oder aus ihren Teilaufgaben.
+_Avoid_: Frage, Item
+
+**Teilaufgabe**:
+Unterteilung einer Aufgabe (1a, 1b, …) mit eigenen Maximalpunkten.
+_Avoid_: Unterfrage
+
+**Teilgebiet**:
+Optionale Gruppierung von Aufgaben einer Klausur (z. B. Finanzierung / Investition) mit berechneter Punktesumme.
+_Avoid_: Teilleistung (die gibt es nur im Portfolio)
+
+**Notenbonus**:
+Verbesserung einer bestandenen Note um genau eine Notenstufe aufgrund semesterbegleitender Leistungen.
+_Avoid_: Notenaufwertung
+
+**Bonuspunkte**:
+Zusätzliche Punkte, die vor der Notenfindung zu den Prüfungspunkten addiert werden, nur bei bestandener Prüfung.
+_Avoid_: Zusatzpunkte
+
 **Teilleistung (TL)**:
 Gewichteter Bestandteil einer Portfolioprüfung mit eigener Teilnote.
 _Avoid_: Komponente, Teilprüfung

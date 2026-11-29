@@ -1,6 +1,7 @@
 import type { EnrichedStudentRow, ExamProject } from "@/lib/types";
 import { HISINONE_LABEL } from "@/lib/types";
 import { uniqueRowsByMatriculation } from "@/lib/grades/statistics";
+import { getBonusConfig } from "@/lib/grades/bonus";
 import { downloadBlob } from "@/lib/download";
 import { datedExportFilename, formatGrade } from "@/lib/utils";
 
@@ -11,6 +12,7 @@ export type GradeListRow = {
   programCode: string;
   source: string;
   grade: string;
+  bonus: string;
   remark: string;
 };
 
@@ -34,6 +36,7 @@ export function buildGradeListRows(
       if (noShow) remarks.push("nicht angetreten");
       if (!noShow && r.finalGrade == null) remarks.push("noch keine Note");
       if (r.gradeOverride != null) remarks.push("Note manuell gesetzt");
+      if (r.bonusNotAppliedReason) remarks.push(r.bonusNotAppliedReason);
       if (r.student.takenOverFromManual) {
         remarks.push("aus manueller Liste in HISinOne übernommen");
       }
@@ -44,6 +47,10 @@ export function buildGradeListRows(
         programCode: r.programCode ?? "",
         source: r.fromManualList ? "manuell" : HISINONE_LABEL,
         grade: !noShow && r.finalGrade != null ? formatGrade(r.finalGrade) : "",
+        bonus:
+          r.bonusApplied && r.gradeWithoutBonus != null
+            ? `ja (ohne Bonus ${formatGrade(r.gradeWithoutBonus)})`
+            : "",
         remark: remarks.join("; "),
       };
     });
@@ -58,6 +65,7 @@ export async function exportGradeListExcel(
   rows: EnrichedStudentRow[]
 ): Promise<void> {
   const list = buildGradeListRows(rows);
+  const showBonus = getBonusConfig(project).mode !== "off";
   if (list.length === 0) {
     throw new Error("Keine Teilnehmer in der Teilnehmerliste.");
   }
@@ -84,6 +92,7 @@ export async function exportGradeListExcel(
     "Studiengang",
     "Quelle",
     "Note",
+    ...(showBonus ? ["Bonus"] : []),
     "Bemerkung",
   ];
   const headerRow = ws.getRow(4);
@@ -106,10 +115,11 @@ export async function exportGradeListExcel(
       r.programCode,
       r.source,
       r.grade,
+      ...(showBonus ? [r.bonus] : []),
       r.remark,
     ];
   });
-  [16, 22, 18, 13, 11, 8, 40].forEach((w, i) => {
+  (showBonus ? [16, 22, 18, 13, 11, 8, 22, 40] : [16, 22, 18, 13, 11, 8, 40]).forEach((w, i) => {
     ws.getColumn(i + 1).width = w;
   });
   ws.autoFilter = {

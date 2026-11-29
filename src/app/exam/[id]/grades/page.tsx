@@ -97,10 +97,12 @@ import {
   type GroupFilterId,
 } from "@/lib/student-groups";
 import { setStudentNotAttended } from "@/lib/grades/not-attended";
+import { getBonusConfig, validateBonusPoints } from "@/lib/grades/bonus";
 
 export default function GradesPage() {
   const { id } = useParams<{ id: string }>();
   const { project, setProject, rows, stats } = useExamContext();
+  const [bonusError, setBonusError] = useState<string | null>(null);
   const [editKey, setEditKey] = useState<string | null>(null);
   const [gradeValue, setGradeValue] = useState<string>("");
   const [comment, setComment] = useState("");
@@ -201,6 +203,44 @@ export default function GradesPage() {
         }).length
       : 0;
   const gradingLocked = hasOpenGrading(project);
+  // Bonus: Modus, Werte je Matrikel, Änderung (mit Obergrenze bei Bonuspunkten)
+  const bonusCfg = getBonusConfig(project);
+  const bonusMode =
+    bonusCfg.mode === "off" ? null : (bonusCfg.mode as "grade" | "points");
+  const bonusValues: Record<string, boolean | number | null> = {};
+  for (const p of project.points) {
+    const k = normalizeMatriculation(p.matriculationNumber);
+    if (k) bonusValues[k] = p.bonus ?? null;
+  }
+  const editBonus = (key: string, value: boolean | number | null) => {
+    if (typeof value === "number") {
+      const err = validateBonusPoints(value, bonusCfg);
+      if (err) {
+        setBonusError(err);
+        return;
+      }
+    }
+    setBonusError(null);
+    setProject((prev) => {
+      const idx = prev.points.findIndex(
+        (p) => normalizeMatriculation(p.matriculationNumber) === key
+      );
+      const points = [...prev.points];
+      if (idx >= 0) {
+        points[idx] = { ...points[idx], bonus: value };
+      } else {
+        points.push({
+          matriculationNumber: key,
+          bySubArea: {},
+          totalPoints: null,
+          source: "manual",
+          bonus: value,
+        });
+      }
+      return { ...prev, points };
+    });
+  };
+
   const openEdit = (key: string) => {
     const row = rows.find((r) => r.key === key);
     setEditKey(key);
@@ -536,6 +576,11 @@ export default function GradesPage() {
         </Card>
       )}
 
+      {bonusError && (
+        <p role="alert" className="text-sm text-destructive">
+          {bonusError}
+        </p>
+      )}
       <div id="notenliste" className={SECTION_SCROLL_MT}>
       <StudentsTable
         rows={
@@ -544,6 +589,9 @@ export default function GradesPage() {
             : rows
         }
         onEditGrade={openEdit}
+        bonusMode={bonusMode}
+        bonusValues={bonusValues}
+        onEditBonus={bonusMode ? editBonus : undefined}
         showNextGrade
         borderlineFilter={borderlineFilter}
         borderlineCustom={borderlineCustom ?? defaultBl}
