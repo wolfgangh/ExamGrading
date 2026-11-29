@@ -81,6 +81,29 @@ import { buildGradeListRows } from "../src/lib/excel/export-grade-list.ts";
 import { filterManualGradeRows } from "../src/lib/pdf/export-manual-grades-pdf.ts";
 import { readFileSync } from "node:fs";
 import {
+  applyTaskStructure,
+  generateTaskDefs,
+  getPointsEntryMode,
+  peopleWithPointsInRemovedDefs,
+  taskGroups,
+  usesTaskEntry,
+} from "../src/lib/grades/task-structure.ts";
+import { parseTaskPointsMatrix } from "../src/lib/excel/task-points.ts";
+import {
+  improveGradeOneStep,
+  parseBonusCell,
+  validateBonusPoints,
+} from "../src/lib/grades/bonus.ts";
+import { recomputePointsRecord } from "../src/lib/grades/points-total.ts";
+import { matrixRows } from "../src/lib/grades/question-stats.ts";
+function recomputePointsRecordForTest(rec: any, p: any) {
+  return recomputePointsRecord(rec, p.questionDefs ?? [], p.subAreas);
+}
+function matrixRowsForTest(p: any) {
+  return matrixRows(p);
+}
+
+import {
   getParticipantSources,
   toggleParticipantSource,
 } from "../src/lib/participant-sources.ts";
@@ -1792,6 +1815,164 @@ function spiegelProject() {
     "U2",
     fi.subAreas.length >= 1 && fi.gradeSchema.maxPoints > 0 && fi.participantSources?.his === true,
     `FI-Teilgebiete: ${fi.subAreas.map((s) => s.code + "/" + s.maxPoints).join(", ")}`
+  );
+}
+
+// ========== T: Aufgabenstruktur (Klausur) ==========
+function taskKlausur(mode: "task" | "subtask" = "task") {
+  let p: any = createEmptyExamProject({ name: "Klausur T", examType: "written", semester: "WiSe 2026/27" });
+  p = addManualParticipants(p, [
+    { matriculationNumber: "6100001", lastName: "A", firstName: "Eins" },
+    { matriculationNumber: "6100002", lastName: "B", firstName: "Zwei" },
+    { matriculationNumber: "6100003", lastName: "C", firstName: "Drei" },
+  ]).project;
+  const defs = generateTaskDefs({ taskCount: 3, pointsPerTask: 20, subtasksPerTask: 2 }, mode);
+  return applyTaskStructure(p, defs, mode);
+}
+
+{
+  // T1: Generator + Struktur übernehmen (Maximum 60, Notenschlüssel skaliert, Teilgebiet-Max)
+  const p = taskKlausur("task");
+  const sub = taskKlausur("subtask");
+  const groups = taskGroups(sub.questionDefs ?? []);
+  check(
+    "T1",
+    p.questionDefs?.length === 3 && p.questionDefs[0].label === "A1" &&
+      p.gradeSchema.maxPoints === 60 && p.subAreas[0].maxPoints === 60 &&
+      getPointsEntryMode(p) === "task" && usesTaskEntry(p) &&
+      sub.questionDefs?.length === 6 && sub.questionDefs[1].label === "1b" &&
+      groups.length === 3 && groups[0].label === "A1" && groups[0].maxPoints === 20,
+    `max=${p.gradeSchema.maxPoints} sub=${sub.questionDefs?.map((d) => d.label).join(",")}`
+  );
+}
+
+{
+  // T2: Punkte je Aufgabe -> Gesamt berechnet -> Note; Matrix zeigt alle Teilnehmer
+  let p: any = taskKlausur("task");
+  const [a1, a2, a3] = p.questionDefs;
+  p = {
+    ...p,
+    points: [
+      recomputePointsRecordForTest({ matriculationNumber: "6100001", bySubArea: {}, totalPoints: null, source: "manual", byQuestion: { [a1.id]: 18, [a2.id]: 15, [a3.id]: 12 } }, p),
+    ],
+  };
+  const row = buildEnrichedRows(p).find((r) => r.key === "6100001");
+  const mrows = matrixRowsForTest(p);
+  check(
+    "T2",
+    row?.totalPoints === 45 && row.finalGrade === calculateGrade(45, p.gradeSchema) && mrows.length === 3,
+    `total=${row?.totalPoints} grade=${row?.finalGrade} matrixRows=${mrows.length}`
+  );
+  // T3: Aufgabe entfernen -> Rückfrage-Zähler und Punkte entfallen
+  const nextDefs = [a1, a2];
+  const affected = peopleWithPointsInRemovedDefs(p, nextDefs);
+  const q = applyTaskStructure(p, nextDefs, "task");
+  check(
+    "T3",
+    affected === 1 && q.gradeSchema.maxPoints === 40 && q.points[0].totalPoints === 33 &&
+      q.points[0].byQuestion?.[a3.id] === undefined,
+    `affected=${affected} max=${q.gradeSchema.maxPoints} total=${q.points[0].totalPoints}`
+  );
+}
+
+{
+  // T4: Aufgaben-Vorlage einlesen: Spalten über Bezeichnung, Gesamt ignoriert, Max begrenzt, Bonus
+  let p: any = taskKlausur("task");
+  p = { ...p, bonus: { mode: "grade" } };
+  const matrix = [
+    ["Matrikelnummer", "Nachname", "Vorname", "A1 (max. 20)", "A2 (max. 20)", "A3 (max. 20)", "Gesamtpunkte", "Bonus (ja/nein)"],
+    ["6100001", "A", "Eins", 18, 25, 10, 999, "ja"],
+    ["6100002", "B", "Zwei", 5, "", 7, null, ""],
+  ];
+  const res = parseTaskPointsMatrix(matrix, p);
+  const r1 = res.records.find((r) => r.matriculationNumber === "6100001");
+  const r2 = res.records.find((r) => r.matriculationNumber === "6100002");
+  check(
+    "T4",
+    res.log.errors.length === 0 && res.records.length === 2 &&
+      r1?.totalPoints === 48 && r1.bonus === true &&
+      r2?.totalPoints === 12 &&
+      res.log.warnings.some((w) => w.includes("Gesamtpunkte")) &&
+      res.log.warnings.some((w) => w.includes("Maximum")),
+    `r1=${r1?.totalPoints}/${String(r1?.bonus)} r2=${r2?.totalPoints} warn=${res.log.warnings.join(" | ")}`
+  );
+}
+
+// ========== B: Bonus ==========
+{
+  // B1: Notenbonus eine Stufe; 1,0 bleibt; 5,0 bleibt (mit Grund); Überschreibung ohne Bonus
+  check(
+    "BN1",
+    improveGradeOneStep(2.3) === 2.0 && improveGradeOneStep(4.0) === 3.7 &&
+      improveGradeOneStep(1.0) === 1.0 && improveGradeOneStep(5.0) === 5.0,
+    "eine Notenstufe"
+  );
+  let p: any = taskKlausur("task");
+  const [a1, a2, a3] = p.questionDefs;
+  const rec = (k: string, pts: number[], bonus: any, override?: number) =>
+    recomputePointsRecordForTest({
+      matriculationNumber: k, bySubArea: {}, totalPoints: null, source: "manual",
+      byQuestion: { [a1.id]: pts[0], [a2.id]: pts[1], [a3.id]: pts[2] }, bonus,
+      ...(override != null ? { gradeOverride: override } : {}),
+    }, p);
+  p = {
+    ...p,
+    bonus: { mode: "grade" },
+    points: [rec("6100001", [18, 15, 12], true), rec("6100002", [5, 5, 5], true), rec("6100003", [18, 15, 12], true, 2.7)],
+  };
+  const rows = buildEnrichedRows(p);
+  const ok = rows.find((r) => r.key === "6100001");
+  const fail = rows.find((r) => r.key === "6100002");
+  const ov = rows.find((r) => r.key === "6100003");
+  const base = calculateGrade(45, p.gradeSchema);
+  check(
+    "BN2",
+    ok?.bonusApplied === true && ok.gradeWithoutBonus === base && ok.finalGrade === improveGradeOneStep(base) &&
+      fail?.finalGrade === 5.0 && fail.bonusApplied === false && fail.bonusNotAppliedReason?.includes("bestandener") &&
+      ov?.finalGrade === 2.7 && ov.bonusNotAppliedReason?.includes("Überschreibung") &&
+      (ok.scenarioGrades ?? []).every((sg) => sg.grade != null && sg.grade <= base),
+    `ok=${ok?.gradeWithoutBonus}->${ok?.finalGrade} fail=${fail?.finalGrade} ov=${ov?.finalGrade}`
+  );
+}
+
+{
+  // B3: Bonuspunkte – nur bei bestanden, bis zum Maximum, Obergrenze je Person
+  let p: any = taskKlausur("task");
+  const [a1, a2, a3] = p.questionDefs;
+  const rec = (k: string, pts: number[], bonus: number) =>
+    recomputePointsRecordForTest({
+      matriculationNumber: k, bySubArea: {}, totalPoints: null, source: "manual",
+      byQuestion: { [a1.id]: pts[0], [a2.id]: pts[1], [a3.id]: pts[2] }, bonus,
+    }, p);
+  const pass = p.gradeSchema.passThreshold;
+  p = {
+    ...p,
+    bonus: { mode: "points", maxPoints: 4 },
+    points: [
+      rec("6100001", [10, 10, pass - 21], 6), // knapp unter Bestehen: kein Bonus
+      rec("6100002", [15, 15, 15], 10),       // 45 + min(10,4) = 49
+    ],
+  };
+  const rows = buildEnrichedRows(p);
+  const r1 = rows.find((r) => r.key === "6100001");
+  const r2 = rows.find((r) => r.key === "6100002");
+  check(
+    "BN3",
+    r1?.finalGrade === 5.0 && r1.bonusApplied === false &&
+      r2?.finalGrade === calculateGrade(49, p.gradeSchema) && r2.gradeWithoutBonus === calculateGrade(45, p.gradeSchema) && r2.bonusApplied === true &&
+      validateBonusPoints(5, p.bonus) != null && validateBonusPoints(3, p.bonus) == null &&
+      parseBonusCell("ja", "grade") === true && parseBonusCell("2,5", "points") === 2.5,
+    `r1=${r1?.finalGrade} r2=${r2?.gradeWithoutBonus}->${r2?.finalGrade}`
+  );
+  // B4: Exporte – Excel-Notenliste mit Bonus-Spalte, Notenspiegel-Hinweis
+  const gl = buildGradeListRows(rows);
+  const stats = computeStatistics(rows, p.gradeSchema, undefined, p);
+  const spiegel = buildNotenspiegelData(p, rows, stats);
+  check(
+    "BN4",
+    gl.find((x) => x.matriculation === "6100002")?.bonus.startsWith("ja") === true &&
+      spiegel.note.includes("Bonus bei 1 Person"),
+    `bonusCol=${gl.find((x) => x.matriculation === "6100002")?.bonus} note=${spiegel.note}`
   );
 }
 

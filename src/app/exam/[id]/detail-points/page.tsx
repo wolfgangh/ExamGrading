@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageHeader, StatusNotice } from "@/components/layout/page-kit";
 import { PointsTabs } from "@/components/points/points-tabs";
+import { usesTaskEntry } from "@/lib/grades/task-structure";
 import { useParams, useSearchParams } from "next/navigation";
 import { useExamContext } from "@/components/exam/exam-context";
 import { PointsMatrix } from "@/components/points/points-matrix";
@@ -106,6 +107,9 @@ export default function DetailPointsPage() {
   if (!project || !effectiveProject) return null;
 
   const taskCount = ensureQuestionDefs(effectiveProject).length;
+  // Klausur mit eigener Aufgabenstruktur: direkte Eingabe ohne Freigabe-Schalter
+  const taskEntry = usesTaskEntry(project);
+  const editable = unlocked || taskEntry;
   const openTaskPeople = project.points.filter(
     (p) => (p.needsGrading?.length ?? 0) > 0
   ).length;
@@ -224,8 +228,9 @@ export default function DetailPointsPage() {
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
               >
                 <RefreshCw className="size-4" />
-                Punkte neu laden
+                {taskEntry ? "Punktevorlage importieren" : "Punkte neu laden"}
               </Link>
+              {!taskEntry && (
               <Button
                 type="button"
                 size="sm"
@@ -243,6 +248,7 @@ export default function DetailPointsPage() {
                   </>
                 )}
               </Button>
+              )}
             </>
           )
         }
@@ -270,7 +276,14 @@ export default function DetailPointsPage() {
         </StatusNotice>
       )}
 
-      {hasPointsButNoTasks && (
+      {!showEvaluation && taskEntry && taskCount === 0 && (
+        <StatusNotice tone="info" href={`/exam/${id}/settings?tab=bewertung`} linkLabel="Aufgaben anlegen">
+          Noch keine Aufgaben angelegt – unter Einstellungen › Bewertung die
+          Aufgaben (und ggf. Teilaufgaben) festlegen.
+        </StatusNotice>
+      )}
+
+      {hasPointsButNoTasks && !taskEntry && (
         <div className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-600 dark:bg-amber-950/50 dark:text-amber-50">
           <p className="font-medium">Keine Aufgaben-Spalten gefunden</p>
           <p className="mt-1">
@@ -307,7 +320,7 @@ export default function DetailPointsPage() {
           nur offene Bewertungen
         </label>
         <Badge variant="secondary">{taskCount} Aufgaben</Badge>
-        {unlocked && (
+        {editable && !taskEntry && (
           <Badge className="bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
             Edit-Modus – Zellen nach Eingabe mit Tab verlassen
           </Badge>
@@ -383,7 +396,7 @@ export default function DetailPointsPage() {
           <div className="px-0 sm:px-0">
             <PointsMatrix
               project={effectiveProject}
-              unlocked={unlocked}
+              unlocked={editable}
               search={search}
               onlyOpen={onlyOpen}
               onCellCommit={onCellCommit}

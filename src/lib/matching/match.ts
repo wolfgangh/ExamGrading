@@ -28,6 +28,7 @@ import {
 } from "@/lib/grades/portfolio";
 import { flattenHisRows, getHisSources } from "@/lib/his-sources";
 import { takeoverNotice } from "@/lib/manual-participants";
+import { applyBonus, bonusValue, getBonusConfig } from "@/lib/grades/bonus";
 import { normalizeMatriculation } from "@/lib/matching/matriculation";
 import { deriveStudentStatus } from "@/lib/matching/status";
 import type {
@@ -52,8 +53,8 @@ function emptyStudent(mat: string, last = "", first = ""): Student {
   };
 }
 
-/** Berechnete Note je Prüfungstyp (Portfolio = Teilnoten-Mittel, sonst Punkte) */
-function calculatedGradeForRecord(
+/** Berechnete Note ohne Bonus je Prüfungstyp (Portfolio = Teilnoten-Mittel, sonst Punkte) */
+function baseGradeForRecord(
   project: ExamProject,
   pointsRec: PointsRecord | undefined,
   totalPoints: number | null,
@@ -79,6 +80,24 @@ function calculatedGradeForRecord(
   return null;
 }
 
+/** Berechnete Note inkl. Bonus (Notenbonus oder Bonuspunkte) */
+function calculatedGradeForRecord(
+  project: ExamProject,
+  pointsRec: PointsRecord | undefined,
+  totalPoints: number | null,
+  gradeSchema: GradeSchema,
+  groupId?: string | null
+): number | null {
+  const base = baseGradeForRecord(project, pointsRec, totalPoints, gradeSchema, groupId);
+  return applyBonus(
+    project,
+    pointsRec,
+    base,
+    isPortfolioExam(project.examType) ? null : totalPoints,
+    gradeSchema
+  ).grade;
+}
+
 function scenarioGradesForPoints(
   project: ExamProject,
   totalPoints: number | null,
@@ -102,12 +121,13 @@ function scenarioGradesForPoints(
       return scenarios.map((sc) => ({
         scenarioId: sc.id,
         name: sc.name,
-        grade: computePortfolioScenarioGrade(
+        grade: applyBonus(
           project,
           pointsRec,
-          sc.schema,
-          groupId
-        ),
+          computePortfolioScenarioGrade(project, pointsRec, sc.schema, groupId),
+          null,
+          sc.schema
+        ).grade,
       }));
     }
     const g = computePortfolioGradeForProject(project, pointsRec, {
@@ -116,7 +136,7 @@ function scenarioGradesForPoints(
     return scenarios.map((sc) => ({
       scenarioId: sc.id,
       name: sc.name,
-      grade: g,
+      grade: applyBonus(project, pointsRec, g, null, sc.schema).grade,
     }));
   }
   return scenarios.map((sc) => {
@@ -124,7 +144,13 @@ function scenarioGradesForPoints(
       gradeOverride != null
         ? gradeOverride
         : totalPoints != null
-          ? calculateGrade(totalPoints, sc.schema)
+          ? applyBonus(
+              project,
+              pointsRec,
+              calculateGrade(totalPoints, sc.schema),
+              totalPoints,
+              sc.schema
+            ).grade
           : null;
     return { scenarioId: sc.id, name: sc.name, grade };
   });
@@ -150,7 +176,61 @@ function gradeAverageExtras(
   };
 }
 
+/** Bonus-Infos je Zeile (Anzeige „2,3 → 2,0“, Hinweise) */
+function bonusExtras(
+  project: ExamProject,
+  pointsRec: PointsRecord | undefined,
+  totalPoints: number | null,
+  schema: GradeSchema,
+  gradeOverride: number | null,
+  groupId?: string | null
+) {
+  const cfg = getBonusConfig(project);
+  if (cfg.mode === "off" || bonusValue(pointsRec) == null) {
+    return { gradeWithoutBonus: null, bonusApplied: false, bonusNotAppliedReason: null };
+  }
+  if (gradeOverride != null) {
+    return {
+      gradeWithoutBonus: null,
+      bonusApplied: false,
+      bonusNotAppliedReason: "Bonus wegen Überschreibung nicht angewendet",
+    };
+  }
+  const base = baseGradeForRecord(project, pointsRec, totalPoints, schema, groupId);
+  const res = applyBonus(
+    project,
+    pointsRec,
+    base,
+    isPortfolioExam(project.examType) ? null : totalPoints,
+    schema
+  );
+  return {
+    gradeWithoutBonus: res.applied ? base : null,
+    bonusApplied: res.applied,
+    bonusNotAppliedReason: res.applied ? null : res.reason,
+  };
+}
+
 function gradeExtras(
+  totalPoints: number | null,
+  finalGrade: number | null,
+  schema: GradeSchema,
+  project: ExamProject,
+  gradeOverride: number | null,
+  opts?: {
+    portfolioRawAverage?: number | null;
+    groupId?: string | null;
+    pointsRec?: PointsRecord;
+    schemaPoints?: number | null;
+  }
+) {
+  return {
+    ...gradeExtrasBase(totalPoints, finalGrade, schema, project, gradeOverride, opts),
+    ...bonusExtras(project, opts?.pointsRec, totalPoints, schema, gradeOverride, opts?.groupId),
+  };
+}
+
+function gradeExtrasBase(
   totalPoints: number | null,
   finalGrade: number | null,
   schema: GradeSchema,
@@ -212,7 +292,9 @@ function gradeExtras(
       scenarioGrades: scenarioGradesForPoints(
         project,
         totalPoints,
-        gradeOverride
+        gradeOverride,
+        undefined,
+        opts?.pointsRec
       ),
     };
   }
@@ -240,7 +322,9 @@ function gradeExtras(
     scenarioGrades: scenarioGradesForPoints(
       project,
       totalPoints,
-      gradeOverride
+      gradeOverride,
+      undefined,
+      opts?.pointsRec
     ),
   };
 }

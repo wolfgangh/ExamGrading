@@ -42,6 +42,13 @@ import type {
 } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { exportPointsTemplate } from "@/lib/excel/export-points-template";
+import {
+  exportTaskPointsTemplate,
+  parseTaskPointsMatrix,
+  readBonusColumn,
+} from "@/lib/excel/task-points";
+import { getPointsEntryMode, usesTaskEntry } from "@/lib/grades/task-structure";
+import { getBonusConfig } from "@/lib/grades/bonus";
 import { Download, Trash2 } from "lucide-react";
 import {
   HISINONE_LABEL,
@@ -49,6 +56,7 @@ import {
   isOnlineStyleExam,
 } from "@/lib/types";
 import { ManualParticipantsPanel } from "@/components/import/manual-participants-panel";
+import { BonusListImport } from "@/components/import/bonus-list-import";
 import {
   getHisinoneSources,
   listManualParticipants,
@@ -376,12 +384,28 @@ export default function ImportPage() {
 
   const handlePoints = async (file: File) => {
     const wb = await loadWorkbookFromFile(file);
-    // Detailpunkte mit F-Spalten bevorzugen (nicht nur Gesamtpunkte-Blatt)
-    const sheet = pickPointsWorksheet(wb);
+    const taskEntry = usesTaskEntry(project);
+    // Aufgaben-Vorlage: Blatt „Punkte“; sonst Detailpunkte mit F-Spalten bevorzugen
+    const sheet = taskEntry
+      ? (wb.getWorksheet("Punkte") ?? wb.worksheets[0])
+      : pickPointsWorksheet(wb);
     const matrix = worksheetToMatrix(sheet);
-    const result = parsePointsMatrix(matrix, project.subAreas, {
-      knownStudents: project.students,
-    });
+    const result = taskEntry
+      ? parseTaskPointsMatrix(matrix, project)
+      : parsePointsMatrix(matrix, project.subAreas, {
+          knownStudents: project.students,
+        });
+    // Bonus-Spalte (auch in der Gesamtpunkte-Vorlage)
+    const bonusCfg = getBonusConfig(project);
+    if (!taskEntry && bonusCfg.mode !== "off") {
+      const bonusMap = readBonusColumn(matrix, bonusCfg.mode);
+      if (bonusMap) {
+        result.records = result.records.map((rec) => {
+          const k = normalizeMatriculation(rec.matriculationNumber);
+          return k && bonusMap.has(k) ? { ...rec, bonus: bonusMap.get(k) ?? null } : rec;
+        });
+      }
+    }
     const isReimport = project.points.length > 0;
 
     const warnings = [...result.log.warnings];
@@ -389,6 +413,7 @@ export default function ImportPage() {
       warnings.unshift(`Arbeitsblatt „${sheet.name}“ verwendet.`);
     }
     if (
+      !taskEntry &&
       project.examType !== "written" &&
       !result.questionDefs?.length &&
       result.records.length > 0
@@ -487,6 +512,16 @@ export default function ImportPage() {
             nextPoints = [...byKey.values()];
           }
 
+          {
+            const oldByKey = new Map(
+              prev.points.map((p) => [normalizeMatriculation(p.matriculationNumber), p])
+            );
+            nextPoints = nextPoints.map((rec) => {
+              if ("bonus" in rec) return rec;
+              const old = oldByKey.get(normalizeMatriculation(rec.matriculationNumber));
+              return old?.bonus != null ? { ...rec, bonus: old.bonus } : rec;
+            });
+          }
           const qDefs =
             result.questionDefs?.length > 0
               ? result.questionDefs
@@ -539,9 +574,12 @@ export default function ImportPage() {
   const isHisManual = isHisManualAssessmentExam(project.examType);
   const canExportTemplate = project.hisRows.length > 0;
 
+  const taskEntry = usesTaskEntry(project);
+  const taskCount = project.questionDefs?.length ?? 0;
   const downloadTemplate = async () => {
     if (!canExportTemplate) return;
-    await exportPointsTemplate(project);
+    if (taskEntry) await exportTaskPointsTemplate(project);
+    else await exportPointsTemplate(project);
   };
 
   const sources = getParticipantSources(project);
@@ -661,21 +699,37 @@ export default function ImportPage() {
           className={cn("space-y-3", SECTION_SCROLL_MT)}
         >
           <p className="text-sm text-muted-foreground">
-            Teilgebiete und Maximalpunkte vorher prüfen:{" "}
+            {taskEntry
+              ? taskCount > 0
+                ? `Erfassung ${getPointsEntryMode(project) === "subtask" ? "je Teilaufgabe" : "je Aufgabe"} (${taskCount} Spalten) – Gesamtpunkte werden berechnet. Struktur: `
+                : "Noch keine Aufgaben angelegt – zuerst unter "
+              : "Erfassung nur Gesamtpunkte (und Teilgebiete). Aufgaben und Maximalpunkte: "}
             <a
               href={`/exam/${project.id}/settings?tab=bewertung`}
               className="font-medium text-primary underline-offset-2 hover:underline"
             >
               Einstellungen › Bewertung
             </a>
-            .
+            .{" "}
+            {taskEntry && taskCount > 0 && (
+              <>
+                Punkte lassen sich auch direkt unter{" "}
+                <a
+                  href={`/exam/${project.id}/detail-points`}
+                  className="font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Punkte › je Aufgabe
+                </a>{" "}
+                eintragen.
+              </>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              disabled={!canExportTemplate}
+              disabled={!canExportTemplate || (taskEntry && taskCount === 0)}
               onClick={() => void downloadTemplate()}
             >
               <Download className="size-4" />
@@ -780,6 +834,18 @@ export default function ImportPage() {
         ),
       }
     );
+  }
+
+  // Optionaler Schritt: Bonusliste (nur wenn ein Bonus aktiv ist)
+  if (getBonusConfig(project).mode !== "off") {
+    const bonusCount = project.points.filter((p) => p.bonus != null && p.bonus !== false).length;
+    steps.push({
+      id: "bonus",
+      title: "Bonusliste (optional)",
+      done: bonusCount > 0,
+      summary: bonusCount > 0 ? `Bonus bei ${bonusCount} Person(en)` : "Wer erhält einen Bonus?",
+      body: <BonusListImport project={project} setProject={setProject} />,
+    });
   }
 
   const firstOpen = steps.findIndex((st) => !st.done);

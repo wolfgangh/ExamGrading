@@ -273,6 +273,8 @@ export function buildNotenspiegelData(
       : []),
   ];
 
+  const bonusCount = graded.filter((r) => r.bonusApplied).length;
+
   // Auswertung je Aufgabe / Teilgebiet (optional)
   let tasks: NotenspiegelTaskRow[] | null = null;
   if (options.includeTasks && notenspiegelHasTaskData(project)) {
@@ -387,7 +389,9 @@ export function buildNotenspiegelData(
       ? stats.pointsHistogram.map((b) => ({ from: b.from, to: b.to, count: b.count }))
       : [],
     tasks,
-    note: "Aggregierte Auswertung ohne personenbezogene Daten. Bezug: aktives Notenszenario.",
+    note:
+      "Aggregierte Auswertung ohne personenbezogene Daten. Bezug: aktives Notenszenario." +
+      (bonusCount > 0 ? ` Noten inkl. Bonus bei ${bonusCount} Person(en).` : ""),
   };
 }
 

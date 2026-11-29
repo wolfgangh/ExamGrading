@@ -91,6 +91,8 @@ export function createEmptyExamProject(input: CreateExamInput): ExamProject {
     identityDismissals: [],
     importLogs: [],
     // THE/elektrP: Moodle-Punkte standardmäßig auf 0,5 aufrunden
+    pointsEntryMode:
+      examType === "written" || examType === "other" ? "task" : undefined,
     participantSources:
       input.participantSources &&
       (input.participantSources.his || input.participantSources.manual)

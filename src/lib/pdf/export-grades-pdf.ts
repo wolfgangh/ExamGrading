@@ -3,6 +3,7 @@ import type {
   ExamProject,
   PointsRecord,
 } from "@/lib/types";
+import { getBonusConfig } from "@/lib/grades/bonus";
 import { HISINONE_LABEL, isPortfolioExam, isStaCriteriaExam } from "@/lib/types";
 import {
   autoTable,
@@ -213,6 +214,7 @@ export function exportGradesListPdf(
   y += 6;
 
   const sorted = sortRows(rows);
+  const showBonus = getBonusConfig(project).mode !== "off";
 
   // ——— Haupttabelle: Ident + TL-Noten + Punkte/Note/Status ———
   const mainHead = [
@@ -223,6 +225,7 @@ export function exportGradesListPdf(
     ...tlCols.map((c) => c.header),
     "Punkte",
     "Note",
+    ...(showBonus ? ["Bonus"] : []),
     "Status",
   ];
 
@@ -242,6 +245,15 @@ export function exportGradesListPdf(
       ...tlCols.map((c) => c.value(r, rec)),
       isNoShow ? "–" : pdfPoints(r.totalPoints),
       isNoShow ? "–" : pdfGrade(r.finalGrade),
+      ...(showBonus
+        ? [
+            r.bonusApplied && r.gradeWithoutBonus != null
+              ? pdfText(`ja (ohne ${pdfGrade(r.gradeWithoutBonus)})`)
+              : r.bonusNotAppliedReason
+                ? "nein*"
+                : "–",
+          ]
+        : []),
       pdfText(status),
     ];
   });
@@ -262,7 +274,12 @@ export function exportGradesListPdf(
   ci += tlCols.length;
   mainColStyles[ci] = { cellWidth: 16, halign: "right" };
   mainColStyles[ci + 1] = { cellWidth: 14, halign: "right" };
-  mainColStyles[ci + 2] = { cellWidth: 22 };
+  if (showBonus) {
+    mainColStyles[ci + 2] = { cellWidth: 20 };
+    mainColStyles[ci + 3] = { cellWidth: 22 };
+  } else {
+    mainColStyles[ci + 2] = { cellWidth: 22 };
+  }
 
   autoTable(doc, {
     startY: y + 2,

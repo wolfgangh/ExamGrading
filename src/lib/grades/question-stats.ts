@@ -2,6 +2,7 @@ import type { ExamProject, PointsRecord } from "@/lib/types";
 import { normalizeMatriculation } from "@/lib/matching/matriculation";
 import { computeEffectiveTotal } from "@/lib/grades/points-total";
 import { median, quantile } from "@/lib/stats/quantile";
+import { usesTaskEntry } from "@/lib/grades/task-structure";
 
 export interface QuestionStat {
   questionId: string;
@@ -178,6 +179,25 @@ export function matrixRows(project: ExamProject): {
           ? rec.processingDurationMinutes
           : null,
     });
+  }
+
+  // Klausur mit Aufgaben-Erfassung: alle Teilnehmer, auch ohne bisherige Punkte
+  if (usesTaskEntry(project)) {
+    const have = new Set(out.map((r) => r.key));
+    for (const h of project.hisRows ?? []) {
+      const key = normalizeMatriculation(h.matriculationNumber);
+      if (!key || have.has(key)) continue;
+      have.add(key);
+      const st = project.students[key];
+      out.push({
+        key,
+        lastName: st?.lastName || h.lastName || "",
+        firstName: st?.firstName || h.firstName || "",
+        record: { matriculationNumber: key, bySubArea: {}, totalPoints: null, byQuestion: {}, source: "manual" },
+        total: null,
+        durationMinutes: null,
+      });
+    }
   }
 
   out.sort((a, b) => {

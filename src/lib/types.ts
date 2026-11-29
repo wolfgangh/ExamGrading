@@ -172,10 +172,24 @@ export interface QuestionDef {
   maxPoints: number;
   orderIndex: number;
   subAreaId?: string;
+  /** Teilaufgabe: Bezeichnung der übergeordneten Aufgabe (z. B. „A1“) */
+  taskGroup?: string;
+}
+
+/** Wie Punkte verbucht werden (Klausur / Sonstige) */
+export type PointsEntryMode = "total" | "task" | "subtask";
+
+/** Bonus je Prüfung: Notenbonus (eine Stufe) oder Bonuspunkte */
+export interface BonusConfig {
+  mode: "off" | "grade" | "points";
+  /** Bonuspunkte: Obergrenze je Person */
+  maxPoints?: number;
 }
 
 export interface PointsRecord {
   matriculationNumber: string;
+  /** Bonus: true = Notenbonus berechtigt; Zahl = Bonuspunkte */
+  bonus?: boolean | number | null;
   bySubArea: Record<string, number | null>;
   /** Berechnet aus byQuestion oder Import – nicht manuell setzen */
   totalPoints: number | null;
@@ -466,6 +480,10 @@ export interface ExamProject {
    * Fehlt = aus vorhandenen Daten abgeleitet (Standard: HISinOne).
    */
   participantSources?: { his: boolean; manual: boolean };
+  /** Klausur/Sonstige: Punkte gesamt, je Aufgabe oder je Teilaufgabe */
+  pointsEntryMode?: PointsEntryMode;
+  /** Bonus (Standard: aus) */
+  bonus?: BonusConfig;
   /** Bisherige manuelle „Extras“ wurden in die manuelle Teilnehmerliste übernommen */
   manualExtrasMigrated?: boolean;
   /** Studentengruppen (StA / Portfolio) */
@@ -571,6 +589,12 @@ export interface EnrichedStudentRow {
       nextGradeDirection: "better" | "worse" | null;
     }
   >;
+  /** Note ohne Bonus (nur gesetzt, wenn ein Bonus angewendet wurde) */
+  gradeWithoutBonus?: number | null;
+  /** Bonus wurde angewendet */
+  bonusApplied?: boolean;
+  /** Bonus vorhanden, aber wegen Überschreibung oder Nichtbestehen nicht angewendet */
+  bonusNotAppliedReason?: string | null;
   /** Person stammt aus der manuellen Teilnehmerliste (keine HISinOne-Datei) */
   fromManualList?: boolean;
   /** Portfolio ohne Ausgleich: Code/Name der nicht bestandenen Teilleistung */
