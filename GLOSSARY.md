@@ -20,6 +20,26 @@ _Avoid_: Extras, manuelle Personen
 
 ### Bewertung
 
+**Prüfungsform**:
+Art der Prüfung laut Modulbeschreibung: elektrP, THE, Klausur, Studienarbeit (StA), Portfolio oder Sonstige.
+_Avoid_: Typ, Prüfungstyp
+
+**Bewertungsart**:
+Wie innerhalb einer Prüfungsform bewertet wird, z. B. Portfolio mit direkter Teilnote oder über Kriterien, Klausur nach Gesamtpunkten, je Aufgabe oder je Teilaufgabe, StA über Kriterien oder mit manueller Note.
+_Avoid_: Bewertungsmodus, Erfassungsart
+
+**Skala**:
+Einheit, in der ein Kriterium oder eine Teilleistung bewertet wird: Punkte, Prozent oder Note.
+_Avoid_: Bewertungsart (für Punkte/Prozent/Note)
+
+**Bewertungsaufbau**:
+Festlegung von Prüfungsform, Bewertungsart, Struktur und Notenberechnung einer Prüfung, vor dem Bewerten.
+_Avoid_: Bewertungseinstellungen
+
+**Archivierte Bewertungswerte**:
+Bei einem Wechsel der Bewertungsart oder Prüfungsform nicht übertragbare Werte, die aufbewahrt und wiederherstellbar bleiben.
+_Avoid_: Papierkorb, Backup
+
 **Aufgabe**:
 Bewertete Einheit einer Klausur (A1, A2, …) mit Maximalpunkten; ihre Punkte ergeben sich direkt oder aus ihren Teilaufgaben.
 _Avoid_: Frage, Item

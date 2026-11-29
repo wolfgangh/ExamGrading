@@ -776,9 +776,9 @@ export default function AssessmentPage() {
     : criteria.length;
   const emptyMsg = isPortfolio
     ? portfolioCriteriaMode
-      ? "Kriterien pro Teilleistung unter Einstellungen festlegen."
-      : "Noch keine Teilleistungen – unter Einstellungen festlegen (Standard: 2)."
-    : "Noch keine Kriterien – unter Einstellungen anlegen.";
+      ? "Kriterien pro Teilleistung im Bewertungsaufbau festlegen."
+      : "Noch keine Teilleistungen – im Bewertungsaufbau festlegen (Standard: 2)."
+    : "Noch keine Kriterien – im Bewertungsaufbau anlegen.";
 
   const toggleGroupCriterion = (
     componentId: string,
@@ -814,7 +814,7 @@ export default function AssessmentPage() {
         }
         action={
           <Link
-            href={`/exam/${id}/settings?tab=bewertung`}
+            href={`/exam/${id}/setup?step=struktur`}
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
           >
             <Settings className="size-4" />
@@ -878,7 +878,7 @@ export default function AssessmentPage() {
             <CardContent className="space-y-3">
               {components.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Keine Teilleistungen – bitte unter Einstellungen anlegen.
+                  Keine Teilleistungen – bitte im Bewertungsaufbau anlegen.
                 </p>
               ) : (
                 <div
@@ -1132,7 +1132,7 @@ export default function AssessmentPage() {
                 activeComponent &&
                 activeTlCriteria.length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Keine Kriterien für diese TL – unter Einstellungen anlegen.
+                    Keine Kriterien für diese Teilleistung – im Bewertungsaufbau anlegen.
                   </p>
                 )}
               {!selectedGroupId && activeTlCriteria.length > 0 && (
@@ -1217,13 +1217,13 @@ export default function AssessmentPage() {
           <CardHeader>
             <CardTitle className="text-base">Keine Dozenten</CardTitle>
             <CardDescription>
-              „Teilnoten je Dozent“ ist aktiv – bitte Dozenten unter
-              Einstellungen eintragen.
+              „Teilnoten je Dozent“ ist aktiv – bitte Dozenten im
+              Bewertungsaufbau (Prüfer und Gruppen) eintragen.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href={`/exam/${id}/settings`} className={buttonVariants()}>
-              Zu Einstellungen
+            <Link href={`/exam/${id}/setup?step=personen`} className={buttonVariants()}>
+              Zum Bewertungsaufbau
             </Link>
           </CardContent>
         </Card>
@@ -1238,8 +1238,8 @@ export default function AssessmentPage() {
             <CardDescription>{emptyMsg}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link href={`/exam/${id}/settings`} className={buttonVariants()}>
-              Zu Einstellungen
+            <Link href={`/exam/${id}/setup?step=struktur`} className={buttonVariants()}>
+              Zum Bewertungsaufbau
             </Link>
           </CardContent>
         </Card>

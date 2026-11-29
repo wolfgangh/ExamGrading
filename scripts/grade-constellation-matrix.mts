@@ -96,6 +96,22 @@ import {
 } from "../src/lib/grades/bonus.ts";
 import { recomputePointsRecord } from "../src/lib/grades/points-total.ts";
 import { matrixRows } from "../src/lib/grades/question-stats.ts";
+import {
+  applyAssessmentChange,
+  deleteArchiveEntry,
+  markGradesExported,
+  planAssessmentChange,
+  restoreArchiveEntry,
+} from "../src/lib/grades/assessment-change.ts";
+import {
+  applyStructureTemplate,
+  extractStructureTemplate,
+  parseStructureTemplate,
+  structureTemplateFilename,
+  templateSummary,
+} from "../src/lib/grades/structure-template.ts";
+import { exampleCalculation, explainGrading } from "../src/lib/grades/grade-explainer.ts";
+import { formatGrade as formatGradeForTest } from "../src/lib/utils.ts";
 function recomputePointsRecordForTest(rec: any, p: any) {
   return recomputePointsRecord(rec, p.questionDefs ?? [], p.subAreas);
 }
@@ -1973,6 +1989,222 @@ function taskKlausur(mode: "task" | "subtask" = "task") {
     gl.find((x) => x.matriculation === "6100002")?.bonus.startsWith("ja") === true &&
       spiegel.note.includes("Bonus bei 1 Person"),
     `bonusCol=${gl.find((x) => x.matriculation === "6100002")?.bonus} note=${spiegel.note}`
+  );
+}
+
+
+// ========== AC: Bewertungsaufbau – Wechsel, Archiv, Vorlagen, Erklärung ==========
+function gradesByKey(p: any): Record<string, number | null> {
+  return Object.fromEntries(buildEnrichedRows(p).map((r) => [r.key, r.finalGrade]));
+}
+function klausurWithPoints(): any {
+  let p: any = taskKlausur("task");
+  const [a1, a2, a3] = p.questionDefs;
+  const rec = (k: string, pts: number[]) =>
+    recomputePointsRecordForTest({
+      matriculationNumber: k, bySubArea: {}, totalPoints: null, source: "manual",
+      byQuestion: { [a1.id]: pts[0], [a2.id]: pts[1], [a3.id]: pts[2] },
+    }, p);
+  return { ...p, points: [rec("6100001", [18, 15, 12]), rec("6100002", [10, 8, 6]), rec("6100003", [20, 19, 18])] };
+}
+
+{
+  // AC1: Klausur (je Aufgabe) → Portfolio (Kriterien) → direkte Teilnote; Noten bleiben; Rückweg stellt wieder her
+  const k = klausurWithPoints();
+  const before = gradesByKey(k);
+  const plan = planAssessmentChange(k, { form: "portfolio", mode: "portfolio_criteria" });
+  const pc = applyAssessmentChange(k, { form: "portfolio", mode: "portfolio_criteria" });
+  const afterPc = gradesByKey(pc);
+  const pd = applyAssessmentChange(pc, { form: "portfolio", mode: "portfolio_direct" });
+  const afterPd = gradesByKey(pd);
+  const back = applyAssessmentChange(pd, { form: "written", mode: "points_task" });
+  const afterBack = gradesByKey(back);
+  check(
+    "AC1",
+    plan.affected === 3 && plan.archive.length === 1 && plan.convert.some((c) => c.includes("Teilleistung")) &&
+      pc.examType === "portfolio" && pc.portfolioCriteriaMode === true && pc.portfolioComponents.length === 1 &&
+      pc.portfolioComponents[0].criteria.length === 3 &&
+      ["6100001", "6100002", "6100003"].every((m) => afterPc[m] === before[m] && afterPd[m] === before[m]) &&
+      (pd.assessmentArchive ?? []).some((e: any) => e.mode === "points_task") &&
+      back.examType === "written" && back.questionDefs.length === 3 &&
+      ["6100001", "6100002", "6100003"].every((m) => afterBack[m] === before[m]) &&
+      !(back.assessmentArchive ?? []).some((e: any) => e.mode === "points_task"),
+    `before=${JSON.stringify(before)} pc=${JSON.stringify(afterPc)} pd=${JSON.stringify(afterPd)} back=${JSON.stringify(afterBack)}`
+  );
+}
+
+{
+  // AC2: Portfolio direkt → Kriterien archiviert Teilnoten; Rückwechsel stellt sie wieder her; ohne Wiederherstellen leer
+  let p: any = createEmptyExamProject({ name: "Portfolio AC", examType: "portfolio", semester: "WiSe 2026/27" });
+  p = addManualParticipants(p, [
+    { matriculationNumber: "6200001", lastName: "A", firstName: "Eins" },
+    { matriculationNumber: "6200002", lastName: "B", firstName: "Zwei" },
+  ]).project;
+  const [c1, c2] = p.portfolioComponents;
+  p = { ...p, points: [
+    { matriculationNumber: "6200001", bySubArea: {}, totalPoints: null, source: "manual", portfolioGrades: { [c1.id]: 2.3, [c2.id]: 1.7 } },
+    { matriculationNumber: "6200002", bySubArea: {}, totalPoints: null, source: "manual", portfolioGrades: { [c1.id]: 3.0, [c2.id]: 4.0 } },
+  ] };
+  const before = gradesByKey(p);
+  const crit = applyAssessmentChange(p, { form: "portfolio", mode: "portfolio_criteria" });
+  const critGrades = gradesByKey(crit);
+  const plan = planAssessmentChange(crit, { form: "portfolio", mode: "portfolio_direct" });
+  const restored = applyAssessmentChange(crit, { form: "portfolio", mode: "portfolio_direct" });
+  const fresh = applyAssessmentChange(crit, { form: "portfolio", mode: "portfolio_direct" }, { restore: false });
+  check(
+    "AC2",
+    crit.portfolioCriteriaMode === true && crit.portfolioComponents.every((c: any) => c.criteria?.length > 0) &&
+      critGrades["6200001"] == null && crit.points.every((r: any) => r.portfolioGrades === undefined) &&
+      plan.restorable?.personCount === 2 &&
+      gradesByKey(restored)["6200001"] === before["6200001"] && gradesByKey(restored)["6200002"] === before["6200002"] &&
+      fresh.points.every((r: any) => r.portfolioGrades === undefined || Object.values(r.portfolioGrades).every((v) => v == null)),
+    `before=${JSON.stringify(before)} restored=${JSON.stringify(gradesByKey(restored))}`
+  );
+}
+
+{
+  // AC3: StA Kriterien → manuelle Note (berechnete Note übernommen) → zurück (Kriterienwerte wiederhergestellt)
+  let p: any = createEmptyExamProject({ name: "StA AC", examType: "sta_criteria", semester: "WiSe 2026/27" });
+  p = addManualParticipants(p, [{ matriculationNumber: "6300001", lastName: "A", firstName: "Eins" }]).project;
+  const vals = Object.fromEntries(p.criteria.map((c: any, i: number) => [c.id, [5, 4, 6, 3, 5, 4][i % 6]]));
+  p = { ...p, points: [{ matriculationNumber: "6300001", bySubArea: {}, totalPoints: null, source: "manual", criterionValues: vals }] };
+  const g0 = gradesByKey(p)["6300001"];
+  const man = applyAssessmentChange(p, { form: "sta", mode: "sta_manual" });
+  const g1 = gradesByKey(man)["6300001"];
+  const back = applyAssessmentChange(man, { form: "sta", mode: "sta_criteria" });
+  const g2 = gradesByKey(back)["6300001"];
+  // AC4: StA Kriterien → Portfolio: gleiche Note
+  const pf = applyAssessmentChange(p, { form: "portfolio", mode: "portfolio_criteria" });
+  const g3 = gradesByKey(pf)["6300001"];
+  check(
+    "AC3",
+    g0 != null && man.examType === "sta_manual" && man.points[0].gradeOverride === g0 && g1 === g0 &&
+      back.examType === "sta_criteria" && JSON.stringify(back.points[0].criterionValues) === JSON.stringify(vals) &&
+      back.points[0].gradeOverride === undefined && g2 === g0,
+    `g0=${g0} g1=${g1} g2=${g2}`
+  );
+  check(
+    "AC4",
+    pf.examType === "portfolio" && pf.portfolioComponents[0].code === "StA" && g3 === g0,
+    `sta=${g0} portfolio=${g3}`
+  );
+}
+
+{
+  // AC5: Klausur je Aufgabe → Gesamtpunkte (Summe bleibt) → je Aufgabe (wiederhergestellt); Teilaufgabe → Aufgabe summiert
+  const k = klausurWithPoints();
+  const tot = applyAssessmentChange(k, { form: "written", mode: "points_total" });
+  const back = applyAssessmentChange(tot, { form: "written", mode: "points_task" });
+  let s: any = taskKlausur("subtask");
+  const defs = s.questionDefs;
+  s = { ...s, points: [recomputePointsRecordForTest({
+    matriculationNumber: "6100001", bySubArea: {}, totalPoints: null, source: "manual",
+    byQuestion: Object.fromEntries(defs.map((d: any, i: number) => [d.id, i + 1])),
+  }, s)] };
+  const merged = applyAssessmentChange(s, { form: "written", mode: "points_task" });
+  const split = applyAssessmentChange(k, { form: "written", mode: "points_subtask" });
+  check(
+    "AC5",
+    tot.points[0].totalPoints === 45 && tot.points[0].byQuestion === undefined && (tot.questionDefs ?? []).length === 0 &&
+      gradesByKey(tot)["6100001"] === gradesByKey(k)["6100001"] &&
+      back.questionDefs.length === 3 && back.points[0].byQuestion != null && back.points[0].totalPoints === 45 &&
+      merged.questionDefs.length === 3 && merged.questionDefs[0].maxPoints === 20 &&
+      merged.points[0].byQuestion[merged.questionDefs[0].id] === 3 && merged.points[0].totalPoints === 21 &&
+      split.questionDefs[0].label === "1a" && split.questionDefs[0].taskGroup === "A1" &&
+      gradesByKey(split)["6100001"] === gradesByKey(k)["6100001"] && split.assessmentArchive === undefined,
+    `tot=${tot.points[0].totalPoints} merged=${merged.points[0].totalPoints} split=${split.questionDefs.map((d: any) => d.label)}`
+  );
+}
+
+{
+  // AC6: elektrP → THE verlustfrei; Klausur → StA archiviert, Teilnehmer/Gruppen/Kommentare bleiben, Bonus-Hinweis
+  const e: any = createEmptyExamProject({ name: "E AC", examType: "elektr_p", semester: "WiSe 2026/27" });
+  const t = applyAssessmentChange(e, { form: "the", mode: "moodle" });
+  let k = klausurWithPoints();
+  k = { ...k, bonus: { mode: "points", maxPoints: 3 }, points: k.points.map((r: any, i: number) => (i === 0 ? { ...r, comment: "Einsicht", bonus: 2 } : r)) };
+  const plan = planAssessmentChange(k, { form: "sta", mode: "sta_manual" });
+  const sta = applyAssessmentChange(k, { form: "sta", mode: "sta_manual" });
+  check(
+    "AC6",
+    t.examType === "the" && t.assessmentArchive === undefined &&
+      plan.archive.length === 1 && plan.warnings.some((w) => w.includes("Bonus")) &&
+      sta.examType === "sta_manual" && sta.bonus.mode === "off" && Object.keys(sta.students).length === 3 &&
+      sta.points[0].comment === "Einsicht" && sta.points[0].bonus === 2 && sta.points[0].byQuestion === undefined &&
+      sta.subAreas.length === 1 && sta.gradeSchema.maxPoints === 100 &&
+      (sta.assessmentArchive ?? [])[0]?.personCount === 3,
+    `type=${sta.examType} bonus=${sta.bonus?.mode} warn=${plan.warnings.join("|")}`
+  );
+}
+
+{
+  // AC7: Export-Zeitpunkt → Warnung im Plan; Sicherung bleibt aktuell
+  const k0 = klausurWithPoints();
+  const k = { ...k0, lastBackupAt: k0.updatedAt, lastBackupSyncedUpdatedAt: k0.updatedAt };
+  const ex = markGradesExported(k);
+  const plan = planAssessmentChange(ex, { form: "written", mode: "points_total" });
+  check(
+    "AC7",
+    ex.gradesExportedAt != null && ex.updatedAt === ex.lastBackupSyncedUpdatedAt &&
+      plan.exportedAt === ex.gradesExportedAt && plan.needsConfirmation &&
+      plan.warnings.some((w) => w.includes("neu gemeldet")),
+    plan.warnings.join(" | ")
+  );
+}
+
+{
+  // AC8: Strukturvorlage – Export/Import, Werte werden archiviert, Teilnehmer bleiben
+  const src = applyAssessmentChange(klausurWithPoints(), { form: "portfolio", mode: "portfolio_criteria" });
+  const tpl = extractStructureTemplate(src);
+  const parsed = parseStructureTemplate(JSON.stringify(tpl));
+  const target = klausurWithPoints();
+  const applied = applyStructureTemplate(target, parsed);
+  let bad = "";
+  try { parseStructureTemplate(JSON.stringify({ foo: 1 })); } catch (e: any) { bad = e.message; }
+  check(
+    "AC8",
+    parsed.mode === "portfolio_criteria" && templateSummary(parsed).includes("1 Teilleistung") &&
+      applied.examType === "portfolio" && applied.portfolioComponents[0].criteria.length === 3 &&
+      Object.keys(applied.students).length === 3 && applied.points.every((r: any) => r.byQuestion === undefined) &&
+      (applied.assessmentArchive ?? []).some((e: any) => e.mode === "points_task") &&
+      bad.includes("Keine ExamGrade-Vorlage") && structureTemplateFilename(parsed).endsWith(".json"),
+    `summary=${templateSummary(parsed)} bad=${bad}`
+  );
+}
+
+{
+  // AC9: Erklärung und Rechenbeispiel (erfunden + echte Person)
+  const pc = applyAssessmentChange(klausurWithPoints(), { form: "portfolio", mode: "portfolio_criteria" });
+  const lines = explainGrading(pc);
+  const fict = exampleCalculation(pc);
+  const rec = pc.points.find((r: any) => r.matriculationNumber === "6100001");
+  const real = exampleCalculation(pc, rec);
+  const row = buildEnrichedRows(pc).find((r) => r.key === "6100001");
+  const k = klausurWithPoints();
+  const kReal = exampleCalculation(k, k.points[0]);
+  check(
+    "AC9",
+    lines.some((l) => l.label.includes("100 %")) && lines.some((l) => l.label === "Gesamtnote") &&
+      fict.result !== "Noch keine Note" && real.result === formatGradeForTest(row?.finalGrade) &&
+      kReal.result === formatGradeForTest(buildEnrichedRows(k).find((r) => r.key === "6100001")?.finalGrade) &&
+      kReal.steps.some((s) => s.label === "A1"),
+    `lines=${lines.map((l) => l.label).join(",")} fict=${fict.result} real=${real.result} row=${row?.finalGrade}`
+  );
+}
+
+{
+  // AC10: Archiv löschen; Wiederherstellen in gleicher Bewertungsart tauscht die Werte
+  const k = klausurWithPoints();
+  const pc = applyAssessmentChange(k, { form: "portfolio", mode: "portfolio_criteria" });
+  const freshK = applyAssessmentChange(pc, { form: "written", mode: "points_task" }, { restore: false });
+  const swapped = restoreArchiveEntry(freshK, "points_task");
+  const deleted = deleteArchiveEntry(pc, "points_task");
+  check(
+    "AC10",
+    (freshK.assessmentArchive ?? []).some((e: any) => e.mode === "points_task") &&
+      freshK.points.every((r: any) => r.byQuestion === undefined) &&
+      swapped.points.find((r: any) => r.matriculationNumber === "6100001")?.totalPoints === 45 &&
+      (deleted.assessmentArchive ?? []).every((e: any) => e.mode !== "points_task"),
+    `swapped=${swapped.points[0]?.totalPoints}`
   );
 }
 

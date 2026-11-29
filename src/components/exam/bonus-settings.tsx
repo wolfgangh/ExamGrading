@@ -27,14 +27,32 @@ const HINTS: Record<BonusConfig["mode"], string> = {
 export function BonusSettings({
   project,
   setProject,
+  embedded = false,
 }: {
   project: ExamProject;
   setProject: (updater: (prev: ExamProject) => ExamProject) => void;
+  /** Im Bewertungsaufbau ohne eigene Karte */
+  embedded?: boolean;
 }) {
   const cfg = getBonusConfig(project);
   const pointsOk = supportsBonusPoints(project);
   const setCfg = (next: BonusConfig) =>
     setProject((prev) => ({ ...prev, bonus: next }));
+  const body = <BonusBody cfg={cfg} pointsOk={pointsOk} setCfg={setCfg} />;
+  if (embedded) {
+    return (
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium">Bonus</p>
+          <p className="text-xs text-muted-foreground">
+            Gilt nur für bestandene Prüfungen; 5,0 bleibt 5,0. Wer Bonus bekommt, wird in der
+            Notenübersicht, per Bonusliste (Import) oder in der Punktevorlage erfasst.
+          </p>
+        </div>
+        {body}
+      </div>
+    );
+  }
 
   return (
     <Card className="surface-panel">
@@ -48,6 +66,23 @@ export function BonusSettings({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {body}
+      </CardContent>
+    </Card>
+  );
+}
+
+function BonusBody({
+  cfg,
+  pointsOk,
+  setCfg,
+}: {
+  cfg: BonusConfig;
+  pointsOk: boolean;
+  setCfg: (next: BonusConfig) => void;
+}) {
+  return (
+      <>
         <div role="radiogroup" aria-label="Bonus" className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(BONUS_MODE_LABELS) as BonusConfig["mode"][]).map((m) => {
             const disabled = m === "points" && !pointsOk;
@@ -89,7 +124,6 @@ export function BonusSettings({
             />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </>
   );
 }

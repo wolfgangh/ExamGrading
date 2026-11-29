@@ -51,9 +51,15 @@ function num(v: string): number {
 export function TaskStructureEditor({
   project,
   setProject,
+  embedded = false,
 }: {
   project: ExamProject;
   setProject: (updater: (prev: ExamProject) => ExamProject) => void;
+  /**
+   * Im Bewertungsaufbau: ohne Karte und ohne Auswahl der Erfassung
+   * (die Bewertungsart wird in Schritt 1 gewechselt).
+   */
+  embedded?: boolean;
 }) {
   const [mode, setMode] = useState<PointsEntryMode>(getPointsEntryMode(project));
   const [defs, setDefs] = useState<QuestionDef[]>(project.questionDefs ?? []);
@@ -128,16 +134,9 @@ export function TaskStructureEditor({
     );
   };
 
-  return (
-    <Card className="surface-panel">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base">Aufgaben und Punkteerfassung</CardTitle>
-        <CardDescription>
-          Wie Punkte verbucht werden. Bei Aufgaben/Teilaufgaben werden Gesamt-
-          und Teilgebietssummen berechnet und sind nicht editierbar.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+  const body = (
+      <div className="space-y-4">
+        {!embedded && (
         <div role="radiogroup" aria-label="Punkteerfassung" className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(POINTS_ENTRY_MODE_LABELS) as PointsEntryMode[]).map((m) => (
             <button
@@ -156,6 +155,7 @@ export function TaskStructureEditor({
             </button>
           ))}
         </div>
+        )}
 
         {mode !== "total" && (
           <>
@@ -276,7 +276,20 @@ export function TaskStructureEditor({
           {dirty && <span className="text-xs text-amber-700 dark:text-amber-300">Nicht gespeicherte Änderungen</span>}
           {msg && !dirty && <span className="text-xs text-emerald-700 dark:text-emerald-300">{msg}</span>}
         </div>
-      </CardContent>
+      </div>
+  );
+
+  if (embedded) return body;
+  return (
+    <Card className="surface-panel">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">Aufgaben und Punkteerfassung</CardTitle>
+        <CardDescription>
+          Wie Punkte verbucht werden. Bei Aufgaben/Teilaufgaben werden Gesamt-
+          und Teilgebietssummen berechnet und sind nicht editierbar.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>{body}</CardContent>
     </Card>
   );
 }

@@ -49,7 +49,7 @@ export function GroupFilterBar({
   if (groups.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        Noch keine Gruppen – unter Einstellungen anlegen, dann hier filtern.
+        Noch keine Gruppen – im Bewertungsaufbau anlegen, dann hier filtern.
       </p>
     );
   }

@@ -39,7 +39,7 @@ export interface ValidationItem {
 
 /** Hinweis für StA-Prüfungen mit gemischten Kriterienskalen (Note + Punkte/Prozent). */
 export const STA_MIXED_SCALES_MESSAGE =
-  "Kriterien nutzen unterschiedliche Skalen (z. B. Note und Punkte). Eine Studienarbeit braucht genau eine Skala – unter Einstellungen vereinheitlichen. Export bis dahin gesperrt.";
+  "Kriterien nutzen unterschiedliche Skalen (z. B. Note und Punkte). Eine Studienarbeit braucht genau eine Skala – im Bewertungsaufbau vereinheitlichen. Export bis dahin gesperrt.";
 
 export function validateForExport(
   project: ExamProject,
@@ -105,16 +105,16 @@ export function validateForExport(
       items.push({
         level: "error",
         message:
-          "Keine Bewertungskriterien definiert – unter Einstellungen anlegen.",
-        href: `/exam/${project.id}/settings`,
-        actionLabel: "Einstellungen",
+          "Keine Bewertungskriterien definiert – im Bewertungsaufbau anlegen.",
+        href: `/exam/${project.id}/setup?step=struktur`,
+        actionLabel: "Bewertungsaufbau",
       });
     } else {
       if (staCriteriaMixedScales(project.criteria)) {
         items.push({
           level: "error",
           message: STA_MIXED_SCALES_MESSAGE,
-          href: `/exam/${project.id}/settings`,
+          href: `/exam/${project.id}/setup?step=struktur`,
           actionLabel: "Skala vereinheitlichen",
         });
       }
@@ -165,9 +165,9 @@ export function validateForExport(
       items.push({
         level: "error",
         message:
-          "Keine Teilleistungen definiert – unter Einstellungen anlegen (Standard: 2).",
-        href: `/exam/${project.id}/settings`,
-        actionLabel: "Einstellungen",
+          "Keine Teilleistungen definiert – im Bewertungsaufbau anlegen (Standard: 2).",
+        href: `/exam/${project.id}/setup?step=struktur`,
+        actionLabel: "Bewertungsaufbau",
       });
     } else {
       // No-Show / notAttended: keine Teilnoten nötig (auch bei 2 Korrektoren)

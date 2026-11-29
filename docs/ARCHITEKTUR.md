@@ -122,6 +122,12 @@ Migrationen: `migrateExamProject` in `lib/grades/scenarios.ts` (Schema-Versionen
 | `lib/pdf/*` | PDF-Generierung (Noten, Notenspiegel, Szenarienvergleich, …); Kopf über `drawOthHeader` aus dem Briefkopf |
 | `components/layout/page-kit.tsx` | Einheitliches Seitenmuster: `PageHeader` (Titel + Hauptaktion), `StatusNotice`, `MoreOptions` („Weitere Optionen“), `PageTabs`/`useTabParam` (Reiter mit `?tab=`), `StepCard` (Import-Schritte) |
 | `lib/participant-sources.ts` | Teilnehmer-Quelle je Prüfung (`participantSources`: HISinOne/manuell; abgeleitet aus Daten, mindestens eine aktiv) – steuert Import-Schritte und Notenmeldung |
+| `lib/grades/assessment-model.ts` | Prüfungsform (`ExamForm`) und Bewertungsart (`AssessmentMode`) aus `examType`, `pointsEntryMode`, `portfolioCriteriaMode` ableiten; Labels |
+| `lib/grades/assessment-change.ts` | Wechsel von Bewertungsart/Prüfungsform: `planAssessmentChange` (Vorschau), `applyAssessmentChange` (Umrechnung oder Archiv), `assessmentArchive` je Bewertungsart, Wiederherstellen/Löschen, `markGradesExported` |
+| `lib/grades/structure-template.ts` | Strukturvorlage ohne Personen/Werte (andere Prüfung oder .json), Übernehmen mit Archiv |
+| `lib/grades/grade-explainer.ts` | „So wird die Note berechnet“ und Rechenbeispiel (erfunden oder echte Person) |
+| `lib/grades/setup-status.ts` | Schritte des Bewertungsaufbaus mit Status (Seite, Workflow-Schritt „Bewertungsaufbau“) |
+| `app/exam/[id]/setup` + `components/setup/*` | Seite Bewertungsaufbau: Schritte, Wechsel-Assistent, Struktur-Editoren (Portfolio Liste/Detail, Kriterientabelle, Skala), Notenberechnung, Prüfer und Gruppen, Zusammenfassung |
 | `lib/grades/task-structure.ts` | Aufgaben/Teilaufgaben (Klausur/Sonstige): `pointsEntryMode` (total/task/subtask), Generator, `applyTaskStructure` (Maximum, Teilgebiets-Maxima, Neu-Summierung), Teilaufgaben über `QuestionDef.taskGroup` |
 | `lib/excel/task-points.ts` | Punktevorlage je Aufgabe (ohne Gesamt) und Import; Bonus-Spalte lesen |
 | `lib/grades/bonus.ts` | Bonus (`ExamProject.bonus`, `PointsRecord.bonus`): Notenbonus eine Stufe / Bonuspunkte, nur bei bestanden, nicht auf Überschreibungen; angewendet in `match.ts` (Endnote, Szenarien, Zeilen-Infos) |
@@ -174,7 +180,7 @@ Details: [SECURITY.md](../SECURITY.md).
 
 Bei Releases `package.json`, `app-version.ts` und README-Footer abstimmen.
 
-**Stand dieser Doku:** App v0.4.79.
+**Stand dieser Doku:** App v0.4.80.
 
 **Noten aus Punkten:** `calculateGrade` vergleicht exakte Punkte mit `minPoints` (≥, Epsilon gegen FP). Kein `Math.ceil`/ROUNDUP auf ganze Punkte vor der Zuordnung.
 

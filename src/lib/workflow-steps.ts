@@ -33,6 +33,7 @@ import {
   type ExamStatistics,
 } from "@/lib/types";
 import { buildEnrichedRows } from "@/lib/matching/match";
+import { buildSetupSteps } from "@/lib/grades/setup-status";
 import { computeStatistics } from "@/lib/grades/statistics";
 import { validateForExport } from "@/lib/validations";
 
@@ -148,7 +149,19 @@ export function buildWorkflowSteps(
       !openGrading &&
       (!subMapNeeded || subMapOk);
 
+  const setup = buildSetupSteps(project);
+  const setupOpen = setup.find((s) => !s.done && s.id !== "zusammenfassung");
   const steps: WorkflowStep[] = [
+    {
+      id: "setup",
+      done: setupOpen == null,
+      label: "Bewertungsaufbau",
+      href: `/exam/${examId}/setup`,
+      detail: setupOpen
+        ? `${setupOpen.title}: ${setupOpen.summary}`
+        : setup[0]?.summary ?? "Festgelegt",
+      actionLabel: setupOpen ? "Festlegen" : "Öffnen",
+    },
     {
       id: "his",
       done: project.hisRows.length > 0,
@@ -224,11 +237,11 @@ export function buildWorkflowSteps(
               label: "Kriterienbewertung",
               href:
                 (project.criteria?.length ?? 0) === 0
-                  ? `/exam/${examId}/settings`
+                  ? `/exam/${examId}/setup?step=struktur`
                   : `/exam/${examId}/assessment`,
               detail:
                 (project.criteria?.length ?? 0) === 0
-                  ? "Zuerst Kriterien unter Einstellungen anlegen"
+                  ? "Zuerst Kriterien im Bewertungsaufbau anlegen"
                   : pointsDone
                     ? "Alle Kriterien bewertet"
                     : `${project.criteria?.length ?? 0} Kriterien – Werte eintragen`,
@@ -247,11 +260,11 @@ export function buildWorkflowSteps(
                 label: "Teilnoten (Portfolio)",
                 href:
                   (project.portfolioComponents?.length ?? 0) === 0
-                    ? `/exam/${examId}/settings`
+                    ? `/exam/${examId}/setup?step=struktur`
                     : `/exam/${examId}/assessment`,
                 detail:
                   (project.portfolioComponents?.length ?? 0) === 0
-                    ? "Zuerst Teilleistungen unter Einstellungen festlegen"
+                    ? "Zuerst Teilleistungen im Bewertungsaufbau festlegen"
                     : pointsDone
                       ? "Alle Teilnoten vergeben"
                       : `${project.portfolioComponents?.length ?? 0} Teilleistungen – Noten eintragen`,

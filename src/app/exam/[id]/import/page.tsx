@@ -705,10 +705,10 @@ export default function ImportPage() {
                 : "Noch keine Aufgaben angelegt – zuerst unter "
               : "Erfassung nur Gesamtpunkte (und Teilgebiete). Aufgaben und Maximalpunkte: "}
             <a
-              href={`/exam/${project.id}/settings?tab=bewertung`}
+              href={`/exam/${project.id}/setup?step=struktur`}
               className="font-medium text-primary underline-offset-2 hover:underline"
             >
-              Einstellungen › Bewertung
+              Bewertungsaufbau › Struktur
             </a>
             .{" "}
             {taskEntry && taskCount > 0 && (
