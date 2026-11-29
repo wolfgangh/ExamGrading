@@ -47,6 +47,7 @@ import { notenspiegelHasTaskData } from "@/lib/grades/notenspiegel";
 import { ensureLetterheadAssets } from "@/lib/letterhead";
 import { exportNotenspiegelExcel } from "@/lib/excel/export-notenspiegel";
 import { exportHisExcel } from "@/lib/excel/export-his";
+import { markGradesExported } from "@/lib/grades/assessment-change";
 import {
   getHisinoneSources,
   listManualParticipants,
@@ -465,10 +466,12 @@ export default function DocumentsPage() {
                   const src = hisSources[0];
                   run(
                     "hisinone",
-                    () =>
-                      exportHisExcel(project, rows, stats, {
+                    async () => {
+                      await exportHisExcel(project, rows, stats, {
                         sourceId: src.id,
-                      }),
+                      });
+                      setProject((prev) => markGradesExported(prev));
+                    },
                     `${HISINONE_LABEL}-Excel für ${src.programCode || src.label} heruntergeladen.`
                   );
                 }}
@@ -529,10 +532,12 @@ export default function DocumentsPage() {
                           if (!stats) return;
                           run(
                             busyKey,
-                            () =>
-                              exportHisExcel(project, rows, stats, {
+                            async () => {
+                              await exportHisExcel(project, rows, stats, {
                                 sourceId: src.id,
-                              }),
+                              });
+                              setProject((prev) => markGradesExported(prev));
+                            },
                             `${HISINONE_LABEL}-Excel für ${label} heruntergeladen.`
                           );
                         }}
@@ -559,7 +564,10 @@ export default function DocumentsPage() {
                     if (!stats) return;
                     run(
                       "hisinone:all",
-                      () => exportHisExcel(project, rows, stats),
+                      async () => {
+                        await exportHisExcel(project, rows, stats);
+                        setProject((prev) => markGradesExported(prev));
+                      },
                       `${hisSources.length} ${HISINONE_LABEL}-Excel-Dateien heruntergeladen.`
                     );
                   }}
@@ -602,7 +610,10 @@ export default function DocumentsPage() {
                 onClick={() =>
                   run(
                     "gradelist",
-                    () => exportGradeListExcel(project, rows),
+                    async () => {
+                      await exportGradeListExcel(project, rows);
+                      setProject((prev) => markGradesExported(prev));
+                    },
                     "Excel-Notenliste heruntergeladen."
                   )
                 }

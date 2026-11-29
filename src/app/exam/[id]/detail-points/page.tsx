@@ -277,8 +277,8 @@ export default function DetailPointsPage() {
       )}
 
       {!showEvaluation && taskEntry && taskCount === 0 && (
-        <StatusNotice tone="info" href={`/exam/${id}/settings?tab=bewertung`} linkLabel="Aufgaben anlegen">
-          Noch keine Aufgaben angelegt – unter Einstellungen › Bewertung die
+        <StatusNotice tone="info" href={`/exam/${id}/setup?step=struktur`} linkLabel="Aufgaben anlegen">
+          Noch keine Aufgaben angelegt – im Bewertungsaufbau (Struktur) die
           Aufgaben (und ggf. Teilaufgaben) festlegen.
         </StatusNotice>
       )}

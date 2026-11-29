@@ -4,7 +4,7 @@
 
 © Prof. Dr. Wolfgang Hößl · OTH Regensburg · *Client-seitig · Keine Serverübertragung*
 
-**Aktuelle Version:** 0.4.79 (siehe auch `package.json` und App-Footer)
+**Aktuelle Version:** 0.4.80 (siehe auch `package.json` und App-Footer)
 
 **Noten-Regression:** `npm run test:grades` führt `scripts/grade-constellation-matrix.mts` aus (Konstellationen A–E, Szenarien, Grenzfälle). Workflow: `.grok/workflows/test-grade-constellations.rhai`.
 
@@ -29,7 +29,7 @@ Geeignet u. a. für:
 
 | Bereich | Inhalt |
 |--------|--------|
-| **Prüfungstypen** | THE, elektrP, Klausur, StA (Kriterien / manuell), Portfolio (optional Teilnoten je Dozent), Sonstige |
+| **Prüfungsformen** | THE, elektrP, Klausur, Studienarbeit (über Kriterien / manuelle Note), Portfolio (direkte Teilnote / über Kriterien, optional Teilnoten je Dozent), Sonstige – festgelegt im **Bewertungsaufbau** mit Wechsel-Assistent und Strukturvorlagen |
 | **Startseite** | Prüfungskarten mit Semester, Prüfungsform, Workflow-Status; Multi-JSON- und **Semester-ZIP**-Import/Export |
 | **Import** | Teilnehmerliste aus HISinOne (auch mehrere Dateien) und/oder **manuell** (Formular, Einfügen, Excel/CSV – z. B. berufsbegleitende Studiengänge); Moodle-Antritt, Moodle-/Punkte-Excel |
 | **Zuordnung** | Matrikel-Tippfehler: Vorschläge, zusammenführen, ablehnen, rückgängig |
@@ -148,4 +148,4 @@ Das Passwort ist im Client-Bundle **lesbar** und nur eine Zugangshürde – Deta
 ## Lizenz & Kontakt
 
 Internes Hochschul-Tool.  
-© Prof. Dr. Wolfgang Hößl · OTH Regensburg · ExamGrade v0.4.79
+© Prof. Dr. Wolfgang Hößl · OTH Regensburg · ExamGrade v0.4.80

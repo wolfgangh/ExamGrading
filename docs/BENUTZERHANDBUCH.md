@@ -2,7 +2,7 @@
 
 Vollständige Anleitung für Prüfer – Einstieg und Nachschlagewerk.
 
-**App-Version:** 0.4.79  
+**App-Version:** 0.4.80  
 **Zielgruppe:** Personen, die Prüfungen bewerten und Noten an HISinOne bzw. die Studienabteilung melden  
 **Datenschutz:** Alle Prüfungsdaten bleiben **im Browser** (IndexedDB). Es gibt **keine** Übertragung von Notenlisten an einen App-Server.
 
@@ -15,9 +15,9 @@ Vollständige Anleitung für Prüfer – Einstieg und Nachschlagewerk.
 1. [Einführung](#1-einführung)
 2. [Zugang und Darstellung](#2-zugang-und-darstellung)
 3. [Startseite](#3-startseite)
-4. [Prüfungstypen im Überblick](#4-prüfungstypen-im-überblick)
+4. [Prüfungsformen im Überblick](#4-prüfungsformen-im-überblick)
 5. [Navigation und Workflow](#5-navigation-und-workflow)
-6. [Einstellungen](#6-einstellungen)
+6. [Bewertungsaufbau und Einstellungen](#6-bewertungsaufbau-und-einstellungen)
 7. [Import](#7-importe)
 8. [Matrikel-Zuordnung (THE / elektrP)](#8-matrikel-zuordnung-the--elektrp)
 9. [Punkte](#9-punkte)
@@ -26,7 +26,7 @@ Vollständige Anleitung für Prüfer – Einstieg und Nachschlagewerk.
 12. [Notenszenarien](#12-notenszenarien)
 13. [Dokumente und Export](#13-dokumente-und-export)
 14. [Sicherung und Wiederherstellung](#14-sicherung-und-wiederherstellung)
-15. [Checklisten je Prüfungstyp](#15-checklisten-je-prüfungstyp)
+15. [Checklisten je Prüfungsform](#15-checklisten-je-prüfungsform)
 16. [Häufige Fragen und Fehlerbehebung](#16-häufige-fragen-und-fehlerbehebung)
 17. [Glossar](#17-glossar)
 18. [Verantwortungsvoller Umgang](#18-verantwortungsvoller-umgang)
@@ -88,7 +88,7 @@ Einstellungen werden **lokal im Browser** gespeichert.
 
 In einer geöffneten Prüfung:
 
-- Navigation zu den Bereichen (je nach Prüfungstyp unterschiedlich)
+- Navigation zu den Bereichen (je nach Prüfungsform unterschiedlich)
 - **Workflow-Fortschritt** (erledigte / offene Schritte)
 - Sidebar **ein-/ausklappbar** (Zustand wird gemerkt)
 
@@ -113,12 +113,12 @@ Pro Prüfung sehen Sie u. a.:
 Der Dialog fragt nur ab, was zum Anlegen nötig ist:
 
 - **Prüfungsname** (Katalog oder Freitext; bei FI/MAP werden Teilgebiete automatisch vorbefüllt)
-- **Prüfungsform** als Kachel (elektrP, THE, Klausur, StA – Kriterien, StA – manuell, Portfolio, Sonstige; Voreinstellung: **elektrP**)
+- **Prüfungsform** als Kachel (elektrP, THE, Klausur, Studienarbeit, Portfolio, Sonstige; Voreinstellung: **elektrP**)
 - **Semester**
 - **Teilnehmer-Quelle**: Schalter **HISinOne** und **Manuell** (beide an = beides; Voreinstellung: HISinOne)
 - **Dozenten**
 
-Prüfungsnummer, Teilgebiete, Moodle-Rundung und Notenschlüssel stehen danach unter **Einstellungen**. Der Hinweis zur lokalen Datenspeicherung wird je Browser nur einmal bestätigt. Nach dem Anlegen öffnet sich die **Übersicht** mit dem nächsten Schritt.
+Nach dem Anlegen öffnet sich der **Bewertungsaufbau** ([§6](#6-bewertungsaufbau-und-einstellungen)): Bewertungsart, Struktur und Notenberechnung. Prüfungsnummer und Moodle-Rundung stehen unter **Einstellungen**. Der Hinweis zur lokalen Datenspeicherung wird je Browser nur einmal bestätigt.
 
 ### 3.3 Sicherung von der Startseite
 
@@ -137,19 +137,19 @@ Dateinamen der Sicherung typisch: Datum + Name + Schritt (z. B. `…_nach-Note
 
 ---
 
-## 4. Prüfungstypen im Überblick
+## 4. Prüfungsformen im Überblick
 
-| Typ | Kurzbeschreibung | Typische Seiten |
+| Prüfungsform (Bewertungsart) | Kurzbeschreibung | Typische Seiten |
 |-----|------------------|-----------------|
 | **THE** | Take-Home, Moodle-Antritt + Punkte | Import, Zuordnung, Punkte, Noten, Szenarien, Dokumente |
 | **elektrP** | wie THE (Prüfung vor Ort) | wie THE |
 | **Klausur** | HISinOne + Punkte (Vorlage/Import/manuell) | Import, Punkte, Noten, Szenarien, Dokumente |
-| **StA – Kriterien** | Gewichtete Kriterien → Note | Import, **Kriterienbewertung**, Noten, ggf. Szenarien, Dokumente |
-| **StA – manuell** | Note je Person manuell | Import, Notenübersicht, Dokumente |
+| **Studienarbeit – über Kriterien** | Gewichtete Kriterien → Note | Import, **Kriterienbewertung**, Noten, ggf. Szenarien, Dokumente |
+| **Studienarbeit – manuelle Note** | Note je Person manuell | Import, Notenübersicht, Dokumente |
 | **Portfolio** | Teilleistungen, optional Kriterien & Korrektoren | Import, **Teilnoten**, Noten, ggf. Szenarien, Dokumente |
 | **Sonstige** | flexibel | je nach Konfiguration |
 
-**Gruppen** (StA / Portfolio): unter Einstellungen anlegen, in der Bewertungsmatrix zuordnen und filtern.
+**Gruppen** (StA / Portfolio): im Bewertungsaufbau anlegen, in der Bewertungsmatrix zuordnen und filtern.
 
 **Mehrere HISinOne-Quellen:** mehrere Studiengangs-Dateien in **einer** Prüfung; Export später **pro Datei/Studiengang**.
 
@@ -163,11 +163,11 @@ Die Seitenleiste ist in Abschnitte gegliedert; jeder Eintrag zeigt seinen Status
 
 | Abschnitt | Einträge |
 |-----------|----------|
-| **Vorbereitung** | Übersicht (nächster Schritt, Fortschritt, Verteilungen) · Import (Schritte) · Zuordnung (nur THE/elektrP) |
+| **Vorbereitung** | Übersicht (nächster Schritt, Fortschritt, Verteilungen) · **Bewertungsaufbau** · Import (Schritte) · Zuordnung (nur THE/elektrP) |
 | **Bewertung** | Punkte (Reiter Gesamt / je Aufgabe / Auswertung) bzw. Kriterien (StA) bzw. Teilnoten (Portfolio) |
 | **Noten** | Notenübersicht · Notenszenarien (nur wenn Punkte/Prozent in die Note eingehen; Reiter Festlegen / Vergleich / Auswirkung) |
 | **Abschluss** | Dokumente (Notenmeldung, Veröffentlichung, Intern) · Sicherung |
-| unten | Einstellungen (Reiter Allgemein / Bewertung / Notenschlüssel / Gruppen / Import) |
+| unten | Einstellungen (Reiter Allgemein, bei THE/elektrP zusätzlich Import) |
 
 Jede Seite folgt demselben Muster: Titel mit Hauptaktion rechts, Hinweise nur bei offenen Punkten, Selten-Genutztes unter **„Weitere Optionen“** (aufklappbar).
 
@@ -175,11 +175,13 @@ Auf schmalen Bildschirmen ist die Sidebar ein Overlay (Menü-Symbol oben links).
 
 ### 5.2 Workflow-Schritte (Beispiele)
 
-**THE / elektrP:** HISinOne → Antritt → Zuordnung → Punkte/Bewertung → Noten → Sicherung nach Noten → Dokumente  
+Erster Schritt ist immer der **Bewertungsaufbau**.
 
-**Klausur:** HISinOne → Punkte → Noten → Sicherung → Dokumente  
+**THE / elektrP:** Bewertungsaufbau → HISinOne → Antritt → Zuordnung → Punkte/Bewertung → Noten → Sicherung nach Noten → Dokumente  
 
-**StA / Portfolio:** HISinOne → Struktur (Einstellungen) → Bewertung → Noten → Sicherung → Dokumente  
+**Klausur:** Bewertungsaufbau → HISinOne → Punkte → Noten → Sicherung → Dokumente  
+
+**StA / Portfolio:** Bewertungsaufbau → HISinOne → Bewertung → Noten → Sicherung → Dokumente  
 
 Meilensteine u. a.:
 
@@ -199,46 +201,82 @@ Meilensteine u. a.:
 
 ---
 
-## 6. Einstellungen
+## 6. Bewertungsaufbau und Einstellungen
 
-Seite: **Einstellungen**.
+Seite: **Bewertungsaufbau** (Seitenleiste unter Vorbereitung, vor Import). Fünf Schritte in der Reihenfolge, in der man eine Prüfung plant. Jeder Schritt zeigt seinen Status (✓ erledigt) und eine Kurzinfo; der nächste offene Schritt ist aufgeklappt, alle lassen sich jederzeit öffnen. Schritt 4 erscheint nur bei Studienarbeit und Portfolio.
 
-### 6.1 Metadaten
+### 6.1 Prüfungsform und Bewertungsart
 
-- Name, Semester, Prüfungsnummer  
-- Dozenten (mehrere möglich – erscheinen in PDFs und Exporten)  
+**Prüfungsform** (Kacheln): elektrP, THE, Klausur, Studienarbeit, Portfolio, Sonstige.
+**Bewertungsart** – wie innerhalb der Prüfungsform bewertet wird:
 
-### 6.2 Struktur je Typ
+| Prüfungsform | Bewertungsarten |
+|--------------|-----------------|
+| elektrP / THE | Moodle-Punkte (fest) |
+| Klausur / Sonstige | Nur Gesamtpunkte · **Punkte je Aufgabe** (Standard) · Punkte je Teilaufgabe |
+| Studienarbeit | **Über Kriterien** (Standard) · Manuelle Note |
+| Portfolio | **Direkte Teilnote** (Standard) · Über Kriterien |
 
-**Klausur / Sonstige – Aufgaben und Punkteerfassung** (Einstellungen › Bewertung): Auswahl, wie Punkte verbucht werden:
+**Wechsel-Assistent:** Jeder Wechsel, der vorhandene Werte betrifft, zeigt vorher, was **erhalten bleibt**, was **übernommen bzw. umgerechnet** und was **archiviert** wird, bietet eine JSON-Sicherung an und wird erst nach ausdrücklicher Bestätigung durchgeführt. Wurden Noten bereits exportiert (HISinOne-Excel oder Excel-Notenliste), erscheint zusätzlich eine Warnung mit eigener Bestätigung – die Noten müssen danach neu gemeldet werden.
 
-| Erfassung | Bedeutung |
-|-----------|-----------|
-| Nur Gesamtpunkte | eine Zahl je Person (plus ggf. Teilgebiete) |
-| **Je Aufgabe** (Standard) | Punkte je Aufgabe A1, A2, … |
-| Je Teilaufgabe | Punkte je Teilaufgabe 1a, 1b, … unter A1, A2, … |
+Immer erhalten: Teilnehmerliste, Antritt, Nicht angetreten, Gruppen, Dozenten, Kommentare, Bonusberechtigungen.
 
-Ein Generator erzeugt die Struktur aus „Anzahl Aufgaben“, „Punkte je Aufgabe“ (und „Teilaufgaben je Aufgabe“); danach lassen sich Bezeichnungen, Maximalpunkte und Teilgebiet je Zeile anpassen. **Übernehmen** speichert. Das Maximum der Klausur ist die Summe der Aufgaben, der Notenschlüssel skaliert mit; Teilgebiets-Maxima ergeben sich aus den zugeordneten Aufgaben. Wird eine Aufgabe mit vorhandenen Punkten entfernt, fragt ExamGrade nach. Gesamt-, Aufgaben- und Teilgebietssummen werden berechnet und sind nicht editierbar.
+| Wechsel | Behandlung |
+|---------|------------|
+| Portfolio: Kriterien → direkte Teilnote | berechnete Teilnote wird übernommen |
+| Portfolio: direkte Teilnote → Kriterien | Teilnoten archiviert, Kriterien leer |
+| Studienarbeit: Kriterien → manuelle Note | berechnete Note wird übernommen |
+| Studienarbeit: manuelle Note → Kriterien | Noten archiviert, Kriterien leer |
+| Klausur: je Aufgabe → Gesamtpunkte | Summe wird übernommen |
+| Klausur: Gesamtpunkte → je Aufgabe | Gesamtpunkte archiviert, Aufgaben anlegen |
+| Klausur: je Teilaufgabe → je Aufgabe | Summe je Aufgabe wird übernommen |
+| Klausur: je Aufgabe → je Teilaufgabe | jede Aufgabe wird Teilaufgabe „a“ (verlustfrei) |
+| elektrP ↔ THE, Klausur ↔ Sonstige | alles bleibt |
+| Studienarbeit (Kriterien) → Portfolio | die Kriterien werden eine Teilleistung „Studienarbeit“, Werte bleiben |
+| Studienarbeit (manuell) → Portfolio | die Note wird Teilnote einer Teilleistung |
+| Klausur / Sonstige → Portfolio | die Prüfung wird eine Teilleistung mit Punkte-Skala, Aufgaben werden Kriterien; Notenszenarien bleiben, die Note bleibt gleich |
+| alle übrigen | Werte archiviert, neue Struktur mit Standardvorgaben |
 
-**Bonus** (Einstellungen › Bewertung, Standard: aus): siehe [§11.4](#114-bonus).
+**Archivierte Bewertungswerte:** Nicht übertragbare Werte werden je Bewertungsart (letzter Stand) aufbewahrt. In Schritt 1 stehen sie mit **Wiederherstellen** und **Endgültig löschen** (mit Bestätigung). Beim Rückwechsel in eine archivierte Bewertungsart bietet der Assistent das Wiederherstellen an (Standard: an).
 
-| Typ | Typische Einstellungen |
-|-----|------------------------|
-| Klausur / THE | Teilgebiete, Maxima, Notenschema indirekt über Szenarien |
-| StA-Kriterien | Kriterienliste: Name, Code, Gewicht, Beschreibung; **eine Skala** (%, Punkte oder Note) für alle Kriterien |
-| Portfolio | Teilleistungen (Code, Name, Gewicht); optional **Kriterienmodus**; optional **Teilnoten je Dozent** |
-| Gruppen | Anlegen, umbenennen, Reihenfolge; in der Matrix zuordnen |
+Ein Bonus, der in der neuen Bewertungsart nicht möglich ist, wird angepasst (manuelle Note: aus; Bonuspunkte ohne Punkte: Notenbonus) – der Assistent weist darauf hin.
 
-### 6.3 Portfolio: Kriterien und Korrektoren
+### 6.2 Struktur
 
-- **Kriterienmodus:** je Teilleistung einheitliche Skala (Punkte / Prozent / Note) und Kriterien mit Gewicht und Maxima (bei Punkten z. B. 0–6).  
-- **Pro Dozent bewerten:** jeder Korrektor füllt die Matrix; Teilnote = Mittel der Dozenten, auf eine Notenstufe gebracht ([§12.5](#125-notenmittel-und-rundung)).  
-- **Ausgleich:** Schalter „Nicht bestandene Teilleistung kann ausgeglichen werden“ (Standard: an). Aus: eine Teilnote 5,0 ergibt Gesamtnote 5,0; die Notenübersicht zeigt dann „TL ‹Kürzel› nicht bestanden“.  
-- **Kriterien pro Gruppe deaktivieren:** unter Gruppensteuerung – deaktivierte Kriterien zählen nicht in die Note dieser Gruppe.
+| Bewertungsart | Struktur |
+|---------------|----------|
+| Moodle-Punkte | optionale Teilgebiete; Fragen kommen mit dem Moodle-Import |
+| Nur Gesamtpunkte | Teilgebiete mit Maximalpunkten (Summe = Maximum) |
+| Je Aufgabe / Teilaufgabe | Aufgaben (Generator + Tabelle) und Teilgebiete |
+| Studienarbeit über Kriterien | **eine Skala** für alle Kriterien; Kriterientabelle |
+| Portfolio | links die **Teilleistungen** (Kürzel, Name, Anteil, Kriterienzahl), daneben die gewählte Teilleistung mit **Skala** und Kriterien |
 
-### 6.4 Notenszenarien (Voreinstellung)
+**Aufgaben (Klausur / Sonstige):** Ein Generator erzeugt die Struktur aus „Anzahl Aufgaben“, „Punkte je Aufgabe“ (und „Teilaufgaben je Aufgabe“); danach lassen sich Bezeichnungen, Maximalpunkte und Teilgebiet je Zeile anpassen. **Übernehmen** speichert. Das Maximum der Klausur ist die Summe der Aufgaben, der Notenschlüssel skaliert mit; Teilgebiets-Maxima ergeben sich aus den zugeordneten Aufgaben. Wird eine Aufgabe mit vorhandenen Punkten entfernt, fragt ExamGrade nach. Gesamt-, Aufgaben- und Teilgebietssummen werden berechnet und sind nicht editierbar.
 
-Die **aktive** Bestehensgrenze steuert die Noten bei punkte-/prozentbasierten Pfaden. Details: [§12 Notenszenarien](#12-notenszenarien).
+**Kriterientabelle (Studienarbeit, Portfolio):** je Zeile Kriterium, Kürzel, Gewicht mit Anteil in %, bei Punkten das Maximum. Die Beschreibung (Tooltip in der Bewertung) klappt über den Pfeil am Zeilenanfang auf.
+
+**Skala:** Punkte, Prozent oder Note – je Studienarbeit bzw. je Teilleistung einheitlich. Punkte/Prozent: Note über den Notenschlüssel; Note: gewichtetes Notenmittel. Beim Umschalten werden Werte nicht umgerechnet.
+
+**Struktur übernehmen:** aus einer anderen Prüfung in diesem Browser oder als **Vorlage (.json)** exportieren und importieren (z. B. für Kollegen oder das nächste Semester). Übernommen werden Prüfungsform, Bewertungsart, Teilleistungen, Kriterien, Aufgaben, Gewichte und Notenschlüssel – ohne Personen und Werte. Vorhandene Bewertungswerte werden vorher archiviert (Wechsel-Assistent).
+
+### 6.3 Notenberechnung
+
+- **Portfolio:** Gewichte der Teilleistungen (relativ, mit Anteil in %) und Schalter **„Nicht bestandene Teilleistung kann ausgeglichen werden“** (Standard: an; aus: eine Teilnote 5,0 ergibt Gesamtnote 5,0, die Notenübersicht zeigt „TL ‹Kürzel› nicht bestanden“).
+- **Notenschlüssel:** aktives Notenszenario mit Bestehensgrenze und Notentabelle, Link zu den Notenszenarien ([§12](#12-notenszenarien)). Entfällt, wenn keine Punkte/Prozent in die Note eingehen.
+- **Bonus** (Standard: aus): siehe [§11.4](#114-bonus).
+
+### 6.4 Prüfer und Gruppen (Studienarbeit, Portfolio)
+
+- **Teilnoten je Dozent** (Portfolio): jeder Dozent bewertet; Teilnote = Mittel der Dozenten, auf eine Notenstufe gebracht ([§12.5](#125-notenmittel-und-rundung)). Die Dozenten werden direkt hier eingetragen.
+- **Gruppen:** anlegen und umbenennen; Zuordnung und „Gruppenleistung“ (ein Wert für alle Mitglieder) in der Bewertung ([§10.3](#103-gruppen)). Kriterien pro Gruppe deaktivieren: in der Bewertung unter Gruppenoptionen.
+
+### 6.5 Zusammenfassung
+
+Klartext „So wird die Note berechnet“ (z. B. „D1 (50 %): Workflow 60 %, Bericht 40 % · Skala Punkte → Teilnote über den Notenschlüssel“, Gesamtnote, Ausgleich, Bonus) und ein **Rechenbeispiel**: Standard mit erfundenen Werten, wahlweise für eine echte Person mit ihrem Rechenweg.
+
+### 6.6 Einstellungen
+
+Seite: **Einstellungen** – Reiter **Allgemein** (Name, Prüfungsnummer, Semester, Dozenten, Teilnehmer-Quelle; Anzeige der Prüfungsform mit Link zum Bewertungsaufbau) und bei THE/elektrP **Import** (Moodle-Rundung). Frühere Links auf die Reiter Bewertung, Notenschlüssel und Gruppen führen in den passenden Schritt des Bewertungsaufbaus.
 
 ---
 
@@ -393,7 +431,7 @@ Matrix- und Tabellentexte skalieren mit der Appearance-Schriftgröße (Standard 
 
 KI-Werkzeuge (ChatGPT, Copilot u. Ä.) sind in der Regel zulässig, sofern Prüfungsordnung oder Aufgabenstellung nichts anderes vorgeben. Die Bewertung darf sich **nicht** auf Stil, Sprache oder Formalia allein stützen – ein Modell erzeugt diese zuverlässig.
 
-**Standardkatalog Studienarbeit** (wird bei neuen StA-Kriterienprüfungen angelegt; unter Einstellungen nachladbar):
+**Standardkatalog Studienarbeit** (wird bei neuen StA-Kriterienprüfungen angelegt; im Bewertungsaufbau nachladbar):
 
 | Kürzel | Kriterium | Gewicht | Warum prüfbar |
 |--------|-----------|---------|----------------|
@@ -410,7 +448,7 @@ Einheitliche Skala **Punkte 0–6** mit Stufen in der Beschreibung (6 / 3 / 0). 
 
 **Nicht als alleiniges Kriterium:** Sprache/Form; holistisches „Inhalt“ ohne Anker; Prozent ohne Stufen.
 
-**Portfolio-Standard:** Teilleistung **Arbeitsergebnis** (ABZ, FACH, SPEZ) und **Nachvollziehbarkeit** (METH, QUEL, REPR). Kriterienmodus unter Einstellungen aktivieren.
+**Portfolio-Standard:** Teilleistung **Arbeitsergebnis** (ABZ, FACH, SPEZ) und **Nachvollziehbarkeit** (METH, QUEL, REPR). Bewertungsart „Über Kriterien“ im Bewertungsaufbau wählen.
 
 Kriterien und Beschreibungen sind jederzeit anpassbar.
 
@@ -460,7 +498,7 @@ Zeilenfarben u. a. Grenzfall (amber), Durchfaller (rose), No-Show.
 
 ### 11.4 Bonus
 
-Je Prüfung einstellbar (Einstellungen › Bewertung):
+Je Prüfung einstellbar (Bewertungsaufbau › Notenberechnung):
 
 | Modus | Wirkung |
 |-------|---------|
@@ -551,7 +589,7 @@ Szenario-Presets bei anderem Maximum werden exakt skaliert (Max 75 → Bestehen 
 
 **Portfolio-Note 5,0, obwohl das Teilnoten-Mittel 4,2 ist?** Richtig nach RaPO/APO: Notenmittel über 4,0 sind nicht bestanden.
 
-**StA: „Kriterien nutzen unterschiedliche Skalen“?** Eine Studienarbeit braucht genau eine Skala. Unter Einstellungen bei einem Kriterium die Skala wählen – sie gilt dann für alle. Werte vorher prüfen, sie werden nicht umgerechnet.
+**StA: „Kriterien nutzen unterschiedliche Skalen“?** Eine Studienarbeit braucht genau eine Skala. Im Bewertungsaufbau (Struktur) die Skala wählen – sie gilt dann für alle. Werte vorher prüfen, sie werden nicht umgerechnet.
 
 ---
 
@@ -639,7 +677,7 @@ Nach Änderungen meldet die App ggf. **„Sicherung veraltet“** – dann erneu
 
 ---
 
-## 15. Checklisten je Prüfungstyp
+## 15. Checklisten je Prüfungsform
 
 ### 15.1 THE / elektrP
 
@@ -662,7 +700,7 @@ Nach Änderungen meldet die App ggf. **„Sicherung veraltet“** – dann erneu
 ### 15.3 Portfolio / StA-Kriterien
 
 - [ ] HISinOne (+ manuell Personen falls nötig)  
-- [ ] Teilleistungen / Kriterien / Gruppen / Dozenten in den Einstellungen  
+- [ ] Teilleistungen / Kriterien / Gruppen / Dozenten im Bewertungsaufbau  
 - [ ] Matrix vollständig **oder** No-Show markiert  
 - [ ] Notenübersicht und Szenario (falls Punkte/Prozent)  
 - [ ] Sicherung  

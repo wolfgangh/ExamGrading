@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   BookOpenCheck,
-  ClipboardList,
   FileQuestion,
   Home,
   Layers,
@@ -60,8 +59,7 @@ const EXAM_TYPE_TILES: {
   { value: "elektr_p", short: "elektrP", hint: "Elektronische Prüfung vor Ort, Moodle-Antritt und -Punkte", Icon: Monitor },
   { value: "the", short: "THE", hint: "Take-Home-Exam, Moodle-Antritt und -Punkte", Icon: Home },
   { value: "written", short: "Klausur", hint: "Punkte je Aufgabe, Notenschlüssel", Icon: PenSquare },
-  { value: "sta_criteria", short: "StA – Kriterien", hint: "Studienarbeit, gewichtete Kriterien", Icon: ClipboardList },
-  { value: "sta_manual", short: "StA – manuell", hint: "Studienarbeit, Note je Person direkt", Icon: BookOpenCheck },
+  { value: "sta_criteria", short: "Studienarbeit", hint: "Über Kriterien oder mit direkter Note (im Bewertungsaufbau)", Icon: BookOpenCheck },
   { value: "portfolio", short: "Portfolio", hint: "Teilleistungen, gewichtete Teilnoten", Icon: Layers },
   { value: "other", short: "Sonstige", hint: "Freie Konfiguration", Icon: FileQuestion },
 ];
@@ -142,7 +140,7 @@ export function NewExamDialog({ onCreated }: { onCreated?: () => void }) {
       setOpen(false);
       resetForm();
       onCreated?.();
-      router.push(`/exam/${project.id}/overview`);
+      router.push(`/exam/${project.id}/setup`);
     } finally {
       setSaving(false);
     }
@@ -188,8 +186,8 @@ export function NewExamDialog({ onCreated }: { onCreated?: () => void }) {
         <DialogHeader>
           <DialogTitle>Neue Prüfung anlegen</DialogTitle>
           <DialogDescription>
-            Prüfungsnummer, Teilgebiete, Rundung und Notenschlüssel lassen sich
-            danach unter Einstellungen anpassen.
+            Danach geht es direkt zum Bewertungsaufbau (Bewertungsart, Struktur,
+            Notenberechnung). Prüfungsnummer und Rundung unter Einstellungen.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4">

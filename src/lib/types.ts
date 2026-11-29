@@ -255,6 +255,67 @@ export interface PointsRecord {
   >;
 }
 
+/** Bewertungsart (wie innerhalb einer Prüfungsform bewertet wird) */
+export type AssessmentMode =
+  | "moodle"
+  | "points_total"
+  | "points_task"
+  | "points_subtask"
+  | "sta_criteria"
+  | "sta_manual"
+  | "portfolio_direct"
+  | "portfolio_criteria";
+
+/** Struktur, die eine Bewertungsart festlegt (ohne Personenwerte) */
+export interface AssessmentStructure {
+  subAreas: SubArea[];
+  questionDefs?: QuestionDef[];
+  criteria?: AssessmentCriterion[];
+  portfolioComponents?: PortfolioComponent[];
+  pointsEntryMode?: PointsEntryMode;
+  portfolioCriteriaMode?: boolean;
+  portfolioPerLecturerGrading?: boolean;
+  portfolioAllowCompensation?: boolean;
+  gradeScenarios?: GradeScenario[];
+  activeScenarioId?: string;
+  gradeSchema: GradeSchema;
+  bonus?: BonusConfig;
+  moodlePointsRoundStep?: MoodlePointsRoundStep;
+  subAreaMappingConfirmedAt?: string;
+}
+
+/** Bewertungswerte einer Person (Teilmenge eines PointsRecord) */
+export type ArchivedPersonValues = Partial<
+  Pick<
+    PointsRecord,
+    | "byQuestion"
+    | "bySubArea"
+    | "totalPoints"
+    | "criterionValues"
+    | "portfolioGrades"
+    | "portfolioGradesByLecturer"
+    | "portfolioCriterionValues"
+    | "portfolioCriterionValuesByLecturer"
+    | "gradeOverride"
+    | "previousGrade"
+    | "needsGrading"
+    | "secondCorrectionPoints"
+    | "secondCorrectionNotes"
+  >
+>;
+
+/** Archivierte Bewertungswerte einer Bewertungsart */
+export interface AssessmentArchiveEntry {
+  mode: AssessmentMode;
+  examType: ExamType;
+  archivedAt: string;
+  /** z. B. „Wechsel zu Portfolio – direkte Teilnote“ */
+  reason: string;
+  personCount: number;
+  structure: AssessmentStructure;
+  values: Record<MatriculationKey, ArchivedPersonValues>;
+}
+
 export interface HISTemplateRow {
   matriculationNumber: string;
   lastName: string;
@@ -486,6 +547,13 @@ export interface ExamProject {
   bonus?: BonusConfig;
   /** Bisherige manuelle „Extras“ wurden in die manuelle Teilnehmerliste übernommen */
   manualExtrasMigrated?: boolean;
+  /**
+   * Archivierte Bewertungswerte: beim Wechsel von Bewertungsart oder
+   * Prüfungsform nicht übertragbare Werte (je Bewertungsart der letzte Stand).
+   */
+  assessmentArchive?: AssessmentArchiveEntry[];
+  /** Zeitpunkt des letzten HISinOne- bzw. Notenlisten-Exports */
+  gradesExportedAt?: string;
   /** Studentengruppen (StA / Portfolio) */
   studentGroups?: StudentGroup[];
 

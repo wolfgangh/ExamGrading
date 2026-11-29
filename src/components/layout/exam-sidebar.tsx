@@ -17,6 +17,7 @@ import {
   ListChecks,
   PenLine,
   Settings,
+  SlidersHorizontal,
   Table2,
   X,
 } from "lucide-react";
@@ -57,6 +58,7 @@ function buildNavGroups(
 ): NavGroup[] {
   const prep: NavItem[] = [
     { href: "overview", label: "Übersicht", icon: BarChart3 },
+    { href: "setup", label: "Bewertungsaufbau", icon: SlidersHorizontal },
     { href: "import", label: "Import", icon: FileSpreadsheet },
   ];
   if (examType && isOnlineStyleExam(examType)) {
